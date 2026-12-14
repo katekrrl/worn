@@ -72,7 +72,7 @@ export function Palettes() {
       {editing && <EditReference reference={editing} onClose={() => setEditing(null)} />}
       {cropper}
       {busy && <Busy label="Extracting palette" />}
-      <TabBar current="wardrobe" />
+      <TabBar current="wardrobe" onPlus={add} plusLabel="Add new palette" />
     </div>
   );
 }

@@ -198,21 +198,30 @@ export function MoodScale({ value }: { value: number }) {
   );
 }
 
-export function TabBar({ current, plusHref = '#/log?new=1' }: { current: 'today' | 'calendar' | 'wardrobe' | 'insights' | null; plusHref?: string }) {
+export function TabBar({ current, plusHref = '#/log?new=1', onPlus, plusLabel }: { current: 'today' | 'calendar' | 'wardrobe' | 'insights' | null; plusHref?: string; onPlus?: () => void; plusLabel?: string }) {
   const tab = (key: typeof current, href: string, text: string) => (
     <a href={href} aria-current={current === key ? 'page' : undefined}>
       {text}
     </a>
   );
+  const plusIcon = (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1v14M1 8h14" stroke="#FFFFFF" strokeWidth="1" />
+    </svg>
+  );
   return (
     <nav className="tabbar" aria-label="Main">
       {tab('today', '#/today', 'TODAY')}
       {tab('calendar', '#/calendar', 'CALENDAR')}
-      <a href={plusHref} className="plus" aria-label={plusHref.startsWith('#/log') ? 'Log an outfit' : plusHref.startsWith('#/planner') ? 'Create an outfit' : 'Add an item'}>
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M8 1v14M1 8h14" stroke="#FFFFFF" strokeWidth="1" />
-        </svg>
-      </a>
+      {onPlus ? (
+        <button type="button" onClick={onPlus} className="plus" aria-label={plusLabel ?? 'Add'}>
+          {plusIcon}
+        </button>
+      ) : (
+        <a href={plusHref} className="plus" aria-label={plusLabel ?? (plusHref.startsWith('#/log') ? 'Log an outfit' : plusHref.startsWith('#/planner') ? 'Create an outfit' : 'Add an item')}>
+          {plusIcon}
+        </a>
+      )}
       {tab('wardrobe', '#/wardrobe', 'WARDROBE')}
       {tab('insights', '#/insights', 'INSIGHTS')}
     </nav>
