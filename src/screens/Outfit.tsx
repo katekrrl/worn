@@ -6,7 +6,7 @@ import { shortName } from '../lib/colour';
 import { signed, MOOD_WORDS } from '../lib/suggest';
 import { setLogDraft } from '../lib/drafts';
 import { back, go } from '../lib/router';
-import { Icon, ItemTile, Sheet, Strip, toast } from '../components/ui';
+import { Icon, ItemTile, Sheet, Strip, toast, ask } from '../components/ui';
 
 export function Outfit({ id }: { id: string }) {
   // Missing records resolve to null (not undefined), so "no longer exists" can be told apart from loading.
@@ -25,7 +25,7 @@ export function Outfit({ id }: { id: string }) {
   const worn = look.itemIds.map((iid) => items.find((i) => i.id === iid)).filter(Boolean) as typeof items;
 
   async function remove() {
-    if (!confirm('Delete this look? The photo and its notes will be removed.')) return;
+    if (!(await ask('Delete this look? The photo and its notes will be removed.', 'Delete look'))) return;
     await deleteLook(look!);
     toast('Look deleted');
     go('/today', { replace: true });

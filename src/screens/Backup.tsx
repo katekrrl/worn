@@ -4,7 +4,7 @@ import { exportBackup, importBackup, saveBackup } from '../lib/backup';
 import { useLive } from '../lib/hooks';
 import { todayKey } from '../lib/dates';
 import { back } from '../lib/router';
-import { Busy, toast } from '../components/ui';
+import { Busy, toast, ask } from '../components/ui';
 
 export function Backup() {
   const looks = useLive(() => all('looks'), []) ?? [];
@@ -36,7 +36,7 @@ export function Backup() {
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
-      if (!confirm('Restore this backup? Everything currently in the app will be replaced.')) return;
+      if (!(await ask('Restore this backup? Everything currently in the app will be replaced.', 'Restore'))) return;
       setBusy('Restoring');
       try {
         const r = await importBackup(file);

@@ -5,7 +5,7 @@ import { getLogDraft, setLogDraft, getPlanDraft, setPlanDraft } from '../lib/dra
 import { pickImages, pixelsOf, resize, storePhoto } from '../lib/image';
 import { imagePalette } from '../lib/colour';
 import { back } from '../lib/router';
-import { Busy, Photo, Sheet, Strip, toast } from '../components/ui';
+import { Busy, Photo, Sheet, Strip, toast, ask } from '../components/ui';
 
 /**
  * Pick images and save each as a reference with its extracted palette.
@@ -156,7 +156,7 @@ export function EditReference({ reference, onClose }: { reference: Reference; on
     onClose();
   }
   async function del() {
-    if (!confirm(`Delete “${reference.name}”?`)) return;
+    if (!(await ask(`Delete “${reference.name}”?`, 'Delete'))) return;
     await deleteReference(reference);
     onClose();
   }

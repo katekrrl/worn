@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRoute } from './lib/router';
 import { requestPersistence } from './lib/db';
-import { ToastHost } from './components/ui';
+import { AskHost, ToastHost } from './components/ui';
 import { Preloader } from './screens/Preloader';
 import { Today } from './screens/Today';
 import { Calendar } from './screens/Calendar';
@@ -56,6 +56,7 @@ export function App() {
       {screen}
       {loading && <Preloader onDone={done} />}
       <ToastHost />
+      <AskHost />
     </div>
   );
 }

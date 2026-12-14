@@ -4,7 +4,7 @@ import { getPlanDraft, setPlanDraft, type PlanDraft } from '../lib/drafts';
 import { useImage, useLive } from '../lib/hooks';
 import { addDays, dayMonth, fromKey, todayKey, weekdayIndex, WD_SHORT } from '../lib/dates';
 import { back, go } from '../lib/router';
-import { Strip, toast } from '../components/ui';
+import { Strip, toast, ask } from '../components/ui';
 
 const SPOTS: PlanSpot[] = [
   { x: 0.03, y: 0.04, w: 0.42 }, { x: 0.5, y: 0.02, w: 0.38 }, { x: 0.55, y: 0.38, w: 0.34 },
@@ -102,7 +102,7 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
     if (!d!.itemIds.length) return toast('Add a few pieces from your wardrobe first.');
     // Another outfit already planned for this day: one plan per day, so it is replaced.
     if (existing && d!.editingId && existing.id !== d!.editingId) {
-      if (!confirm(`Replace the outfit already planned for ${dayMonth(d!.date)}?`)) return;
+      if (!(await ask(`Replace the outfit already planned for ${dayMonth(d!.date)}?`, 'Replace'))) return;
       await remove('plans', existing.id);
     }
     const id = d!.editingId ?? existing?.id ?? uid();
@@ -130,7 +130,7 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
 
   async function clearPlan() {
     const id = d!.editingId ?? existing?.id;
-    if (!id || !confirm(d!.forFun ? 'Delete this outfit?' : 'Remove the plan for this day?')) return;
+    if (!id || !(await ask(d!.forFun ? 'Delete this outfit?' : 'Remove the plan for this day?', d!.forFun ? 'Delete' : 'Remove'))) return;
     await remove('plans', id);
     setPlanDraft(null);
     setExisting(null);

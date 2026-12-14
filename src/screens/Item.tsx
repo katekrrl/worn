@@ -6,7 +6,7 @@ import { deltaE, hexToRgb, rgbToLab } from '../lib/colour';
 import { pairsWith } from '../lib/suggest';
 import { setPlanDraft } from '../lib/drafts';
 import { back, go } from '../lib/router';
-import { Icon, ItemTile, Sheet, Strip, toast } from '../components/ui';
+import { Icon, ItemTile, Sheet, Strip, toast, ask } from '../components/ui';
 
 export function ItemScreen({ id }: { id: string }) {
   // Missing records resolve to null (not undefined), so "no longer exists" can be told apart from loading.
@@ -53,7 +53,7 @@ export function ItemScreen({ id }: { id: string }) {
   }
 
   async function remove() {
-    if (!confirm(`Delete “${item!.name}”? It will also be removed from looks and plans.`)) return;
+    if (!(await ask(`Delete “${item!.name}”? It will also be removed from looks and plans.`, 'Delete item'))) return;
     await deleteItem(item!);
     go('/wardrobe', { replace: true });
   }
@@ -112,7 +112,7 @@ export function ItemScreen({ id }: { id: string }) {
         </>
       )}
       <div className="pad" style={{ marginTop: 18 }}>
-        <button className="btn-text muted" onClick={remove}>Delete item</button>
+        <button className="btn-text muted" onClick={remove} style={{ minHeight: 44, paddingRight: 24 }}>Delete item</button>
       </div>
 
       <div className="actions two">

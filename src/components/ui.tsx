@@ -177,6 +177,39 @@ export function Busy({ label, progress }: { label: string; progress?: number }) 
   );
 }
 
+/**
+ * In-app confirmation, used instead of the browser's confirm(): on iPhone, Safari can silently
+ * block those pop-ups (they then answer "no"), which made buttons such as Delete look dead.
+ */
+type Ask = { message: string; action: string; resolve: (ok: boolean) => void };
+let showAsk: ((a: Ask) => void) | null = null;
+export function ask(message: string, action = 'Delete'): Promise<boolean> {
+  return new Promise((resolve) => (showAsk ? showAsk({ message, action, resolve }) : resolve(window.confirm(message))));
+}
+export function AskHost() {
+  const [cur, setCur] = useState<Ask | null>(null);
+  useEffect(() => {
+    showAsk = setCur;
+    return () => {
+      showAsk = null;
+    };
+  }, []);
+  if (!cur) return null;
+  const answer = (ok: boolean) => {
+    cur.resolve(ok);
+    setCur(null);
+  };
+  return (
+    <Sheet label={cur.action} onClose={() => answer(false)}>
+      <p style={{ margin: '4px 0 0', fontSize: 15, lineHeight: 1.45 }}>{cur.message}</p>
+      <div style={{ marginTop: 22, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <button className="btn btn-outline" onClick={() => answer(false)}>Cancel</button>
+        <button className="btn btn-primary" onClick={() => answer(true)} autoFocus>{cur.action}</button>
+      </div>
+    </Sheet>
+  );
+}
+
 let showToast: ((msg: string) => void) | null = null;
 export function toast(msg: string) {
   showToast?.(msg);
