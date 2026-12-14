@@ -20,7 +20,7 @@ export function Insights() {
 
   return (
     <div className="screen">
-      <header className="pad" style={{ paddingTop: 48, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      <header className="pad" style={{ paddingTop: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <h1 className="serif" style={{ margin: 0, fontSize: 64, lineHeight: 0.9, letterSpacing: '-0.02em' }}>Palette</h1>
         <span className="label" style={{ paddingBottom: 6 }}>{range.label} · {inRange.length} {inRange.length === 1 ? 'LOOK' : 'LOOKS'}</span>
       </header>
@@ -54,11 +54,11 @@ export function Insights() {
         <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span className="meta">YOU FEEL BEST IN</span>
-            <Strip colors={best} height={36} />
+            <Strip colors={best} height={36} gap={3} radius={4} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span className="meta">LOWEST RATED</span>
-            <Strip colors={worst} height={36} />
+            <Strip colors={worst} height={36} gap={3} radius={4} />
           </div>
         </div>
       </section>

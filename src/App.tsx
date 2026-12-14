@@ -14,6 +14,7 @@ import { AddItem } from './screens/AddItem';
 import { ItemScreen } from './screens/Item';
 import { Planner } from './screens/Planner';
 import { References } from './screens/References';
+import { Palettes } from './screens/Palettes';
 import { Backup } from './screens/Backup';
 
 // The preloader plays once per app launch.
@@ -39,11 +40,12 @@ export function App() {
     case 'log': screen = <Log editId={q.get('edit')} fresh={q.has('new')} />; break;
     case 'look': screen = <Outfit key={id} id={id} />; break;
     case 'insights': screen = <Insights />; break;
-    case 'wardrobe': screen = <Wardrobe />; break;
+    case 'wardrobe': screen = <Wardrobe key={q.get('s') ?? ''} initial={q.get('s')} />; break;
     case 'looks': screen = <CreatedLooks />; break;
     case 'add-item': screen = <AddItem replaceId={q.get('replace')} />; break;
     case 'item': screen = <ItemScreen key={id} id={id} />; break;
-    case 'planner': screen = <Planner date={q.get('date')} fresh={q.has('new') || q.has('date')} />; break;
+    case 'planner': screen = <Planner date={q.get('date')} planId={q.get('id')} fresh={q.has('new') || q.has('date') || q.has('id')} />; break;
+    case 'palettes': screen = <Palettes />; break;
     case 'references': screen = <References pick={q.get('pick')} />; break;
     case 'backup': screen = <Backup />; break;
     default: screen = <Today />;

@@ -8,6 +8,34 @@ import { back } from '../lib/router';
 import { Busy, Photo, Sheet, Strip, toast } from '../components/ui';
 
 /**
+ * Pick images and save each as a reference with its extracted palette.
+ * Returns the new reference when exactly one was added (so it can be named at once).
+ */
+export async function uploadReferences(refs: Reference[], setBusy: (on: boolean) => void): Promise<Reference | null> {
+  const files = await pickImages({ multiple: true });
+  if (!files.length) return null;
+  let last: Reference | null = null;
+  setBusy(true);
+  try {
+    // Next free number, so several uploads in one go get distinct names.
+    let no = Math.max(0, ...refs.map((r) => Number(r.name.match(/^Reference (\d+)$/)?.[1] ?? 0))) + 1;
+    for (const file of files) {
+      const img = await resize(file, 1600);
+      const colors = imagePalette(await pixelsOf(img), 4).map((s) => s.hex);
+      const photoId = await storePhoto(img);
+      last = { id: uid(), name: `Reference ${no++}`, colors, photoId, createdAt: Date.now() };
+      await put('refs', last);
+    }
+  } catch {
+    toast('That image could not be opened.');
+    return null;
+  } finally {
+    setBusy(false);
+  }
+  return files.length === 1 ? last : null;
+}
+
+/**
  * Saved palettes and look images.
  * `pick` = where a chosen reference goes: "log" (look being logged), "plan", or "look:<id>".
  */
@@ -25,26 +53,8 @@ export function References({ pick }: { pick?: string | null }) {
   const withImages = refs.filter((r) => r.photoId);
 
   async function upload() {
-    const files = await pickImages({ multiple: true });
-    if (!files.length) return;
-    setBusy(true);
-    try {
-      let last: Reference | null = null;
-      // Next free number, so several uploads in one go get distinct names.
-      let no = Math.max(0, ...refs.map((r) => Number(r.name.match(/^Reference (\d+)$/)?.[1] ?? 0))) + 1;
-      for (const file of files) {
-        const img = await resize(file, 1600);
-        const colors = imagePalette(await pixelsOf(img), 4).map((s) => s.hex);
-        const photoId = await storePhoto(img);
-        last = { id: uid(), name: `Reference ${no++}`, colors, photoId, createdAt: Date.now() };
-        await put('refs', last);
-      }
-      if (last && files.length === 1) setEditing(last);
-    } catch {
-      toast('That image could not be opened.');
-    } finally {
-      setBusy(false);
-    }
+    const last = await uploadReferences(refs, setBusy);
+    if (last) setEditing(last);
   }
 
   async function attach() {
@@ -100,7 +110,7 @@ export function References({ pick }: { pick?: string | null }) {
             {pick && <Dot on={sel === r.id} />}
             <span style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
               <span className="serif" style={{ fontSize: 21, fontStyle: 'italic', lineHeight: 1 }}>{r.name}</span>
-              <Strip colors={r.colors} shares={[4, 3, 2, 1]} height={26} />
+              <Strip colors={r.colors} shares={[4, 3, 2, 1]} height={26} gap={3} radius={4} />
             </span>
             <span style={{ fontWeight: 400, fontSize: 10.5, textAlign: 'right' }}>{used(r.id) ? `${used(r.id)}×` : '—'}</span>
           </button>
@@ -109,10 +119,7 @@ export function References({ pick }: { pick?: string | null }) {
 
       {withImages.length > 0 && (
         <>
-          <div className="pad label" style={{ marginTop: 18, display: 'flex', justifyContent: 'space-between' }}>
-            <span>LOOKS · {withImages.length}</span>
-            <span className="muted">SAVED IMAGES</span>
-          </div>
+          <div className="pad label" style={{ marginTop: 18 }}>LOOKS · {withImages.length}</div>
           <div className="pad" style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
             {withImages.map((r) => (
               <button key={r.id} onClick={() => (pick ? setSel(r.id) : setEditing(r))} aria-label={r.name} style={{ display: 'block', outline: pick && sel === r.id ? '1px solid var(--navy)' : 'none' }}>
@@ -125,8 +132,8 @@ export function References({ pick }: { pick?: string | null }) {
 
       {pick && palettes.length > 0 && (
         <div className="actions">
-          <button className="btn btn-primary" onClick={attach}>
-            {sel ? `Attach “${selName}” to ${target}` : `No reference for this ${target.toLowerCase()}`}
+          <button className="btn btn-primary" onClick={attach} aria-label={sel ? `Apply ${selName}` : undefined}>
+            {sel ? 'Apply' : `No reference for this ${target.toLowerCase()}`}
           </button>
         </div>
       )}
@@ -141,7 +148,7 @@ function Dot({ on }: { on: boolean }) {
   return <span style={{ width: 12, height: 12, borderRadius: '50%', border: '0.5px solid var(--line)', background: on ? 'var(--navy)' : 'transparent' }} />;
 }
 
-function EditReference({ reference, onClose }: { reference: Reference; onClose: () => void }) {
+export function EditReference({ reference, onClose }: { reference: Reference; onClose: () => void }) {
   const [name, setName] = useState(reference.name);
   const [colors, setColors] = useState(reference.colors);
   async function save() {

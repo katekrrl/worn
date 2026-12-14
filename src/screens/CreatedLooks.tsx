@@ -1,12 +1,26 @@
-import { all } from '../lib/db';
-import { useLive } from '../lib/hooks';
+import { all, type Item, type Plan } from '../lib/db';
+import { useImage, useLive } from '../lib/hooks';
 import { dayMonth } from '../lib/dates';
-import { ItemTile, TabBar } from '../components/ui';
+import { TabBar } from '../components/ui';
+import { BOARD_RATIO, outfitName } from './Planner';
 
-/** Every look you have logged, newest first, in the same tab row as Wardrobe. */
+/**
+ * Outfits made on the planner board, newest first, in the same tab row as Wardrobe.
+ * One with a day is PLANNED; one saved without a day is FOR FUN.
+ */
 export function CreatedLooks() {
-  const looks = useLive(() => all('looks'), []) ?? [];
-  const sorted = [...looks].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const plans = useLive(() => all('plans'), []) ?? [];
+  const items = useLive(() => all('items'), []) ?? [];
+  const sorted = [...plans].sort((a, b) => b.createdAt - a.createdAt);
+  const piecesOf = (p: Plan) => p.itemIds.map((id) => items.find((i) => i.id === id)).filter(Boolean) as Item[];
+  const [first, ...rest] = sorted;
+
+  const caption = (p: Plan) => (
+    <span className="meta" style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <span>{p.date ? 'PLANNED' : 'FOR FUN'}</span>
+      <span>{p.date ? dayMonth(p.date) : ''}</span>
+    </span>
+  );
 
   return (
     <div className="screen">
@@ -15,31 +29,58 @@ export function CreatedLooks() {
       </header>
       <h1 className="serif pad title-xl" style={{ marginTop: 4 }}>Created <i>outfits</i></h1>
 
-      <nav className="pad section-tabs" style={{ marginTop: 16 }} aria-label="Wardrobe sections">
+      <nav className="section-tabs" style={{ marginTop: 16 }} aria-label="Wardrobe sections">
         <a href="#/wardrobe">ALL</a>
-        <a href="#/wardrobe">OWNED</a>
-        <a href="#/wardrobe">WISHLIST</a>
+        <a href="#/wardrobe?s=owned">OWNED</a>
+        <a href="#/wardrobe?s=wish">WISHLIST</a>
         <a href="#/looks" aria-current="page">CREATED OUTFITS</a>
-        <a href="#/references">PALETTES</a>
+        <a href="#/palettes">PALETTES</a>
       </nav>
 
-      {sorted.length === 0 ? (
-        <div className="empty-center">Nothing logged yet. Log an outfit and it will appear here.</div>
+      {!first ? (
+        <div className="empty-center">No outfits yet. Tap + to put one together from your wardrobe.</div>
       ) : (
-        <div className="pad" style={{ marginTop: 18, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '18px 10px' }}>
-          {sorted.map((l) => (
-            <a key={l.id} href={`#/look/${l.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <ItemTile photoId={l.photoId} thumb={false} style={{ aspectRatio: '4 / 5' }} alt={l.title} />
-              <span className="meta" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>{dayMonth(l.date)}</span>
-                <span>{l.time}</span>
-              </span>
-              <span style={{ fontSize: 14, lineHeight: 1.2, marginTop: -4 }}>{l.title}</span>
-            </a>
-          ))}
-        </div>
+        <>
+          <a href={`#/planner?id=${first.id}`} className="pad" style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <BoardPreview plan={first} items={piecesOf(first)} />
+            {caption(first)}
+            <span className="serif" style={{ fontSize: 24, lineHeight: 1.1 }}>{outfitName(piecesOf(first))}</span>
+          </a>
+          {rest.length > 0 && (
+            <div className="pad" style={{ marginTop: 18, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '18px 10px' }}>
+              {rest.map((p) => (
+                <a key={p.id} href={`#/planner?id=${p.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+                  <BoardPreview plan={p} items={piecesOf(p)} tall />
+                  {caption(p)}
+                  <span style={{ fontSize: 14, lineHeight: 1.2, marginTop: -4 }}>{outfitName(piecesOf(p))}</span>
+                </a>
+              ))}
+            </div>
+          )}
+        </>
       )}
       <TabBar current="wardrobe" plusHref="#/planner?new=1" />
     </div>
+  );
+}
+
+/** The outfit as arranged on the planner board. `tall`: a 4:5 card with the board centred in it. */
+function BoardPreview({ plan, items, tall }: { plan: Plan; items: Item[]; tall?: boolean }) {
+  return (
+    <span className="tile" style={{ display: 'flex', width: '100%', aspectRatio: tall ? '4 / 5' : `${BOARD_RATIO}` }}>
+      <span style={{ position: 'relative', display: 'block', width: '100%', aspectRatio: `${BOARD_RATIO}` }}>
+        {items.map((it, i) => (
+          <Piece key={it.id} item={it} spot={plan.layout[it.id]} z={i} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function Piece({ item, spot, z }: { item: Item; spot?: { x: number; y: number; w: number }; z: number }) {
+  const url = useImage(item.photoId, true);
+  if (!url || !spot) return null;
+  return (
+    <img src={url} alt="" style={{ position: 'absolute', left: `${spot.x * 100}%`, top: `${spot.y * 100}%`, width: `${spot.w * 100}%`, height: 'auto', aspectRatio: '1000 / 1200', objectFit: 'contain', zIndex: z }} />
   );
 }

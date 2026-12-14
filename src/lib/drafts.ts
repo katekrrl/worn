@@ -26,6 +26,8 @@ export type PlanDraft = {
   itemIds: string[];
   layout: Record<string, PlanSpot>;
   referenceId?: string;
+  /** Editing an outfit saved without a day ("for fun"). */
+  forFun?: boolean;
 };
 
 let logDraft: LogDraft | null = null;

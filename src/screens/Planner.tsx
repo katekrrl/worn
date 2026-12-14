@@ -12,7 +12,20 @@ const SPOTS: PlanSpot[] = [
   { x: 0.02, y: 0.36, w: 0.26 }, { x: 0.42, y: 0.66, w: 0.26 },
 ];
 
-export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean }) {
+/** Board shape: width / height. Previews on Created outfits use the same shape, so the arrangement matches. */
+export const BOARD_RATIO = 342 / 240;
+
+/** A name for an outfit made on the board: its main pieces. */
+export function outfitName(items: Item[]): string {
+  if (!items.length) return 'Empty outfit';
+  const main = items.find((i) => ['Coat', 'Jacket', 'Dress'].includes(i.type)) ?? items[0];
+  const other = items.find((i) => i !== main);
+  const lower = (it: Item) => it.name.split(',')[0].toLowerCase();
+  const name = other ? `${lower(main)} and ${lower(other)}` : lower(main);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+export function Planner({ date, planId, fresh }: { date?: string | null; planId?: string | null; fresh?: boolean }) {
   const start = todayKey();
   const [d, setD] = useState<PlanDraft | null>(() => (!fresh && getPlanDraft()) || null);
   const allItems = useLive(() => all('items'), []) ?? [];
@@ -31,7 +44,17 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
 
   useEffect(() => {
     if (d) {
-      plansOn(d.date).then(([p]) => setExisting(p ?? null));
+      if (d.date) plansOn(d.date).then(([p]) => setExisting(p ?? null));
+      return;
+    }
+    if (planId) {
+      // An outfit opened from Created outfits. One saved "for fun" has no day yet: aim it at today.
+      get('plans', planId).then((p) => {
+        if (!p) return loadDay(date || start);
+        setD({ editingId: p.id, date: p.date || start, itemIds: p.itemIds, layout: p.layout, referenceId: p.referenceId, forFun: !p.date });
+        if (p.date) setExisting(p);
+        else plansOn(start).then(([other]) => setExisting(other ?? null));
+      });
       return;
     }
     loadDay(date || start);
@@ -66,11 +89,27 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
     }
   }
 
+  // Pick a day. A "for fun" outfit keeps its pieces and only takes the day as its target;
+  // otherwise the day's own plan (if any) is opened.
+  function pickDay(day: string) {
+    if (d!.forFun) {
+      setD({ ...d!, date: day });
+      plansOn(day).then(([p]) => setExisting(p ?? null));
+    } else loadDay(day, d!);
+  }
+
   async function save() {
     if (!d!.itemIds.length) return toast('Add a few pieces from your wardrobe first.');
+    // Another outfit already planned for this day: one plan per day, so it is replaced.
+    if (existing && d!.editingId && existing.id !== d!.editingId) {
+      if (!confirm(`Replace the outfit already planned for ${dayMonth(d!.date)}?`)) return;
+      await remove('plans', existing.id);
+    }
+    const id = d!.editingId ?? existing?.id ?? uid();
+    const prev = await get('plans', id);
     const plan: Plan = {
-      id: existing?.id ?? uid(), date: d!.date, itemIds: d!.itemIds, layout: d!.layout,
-      referenceId: d!.referenceId, createdAt: existing?.createdAt ?? Date.now(),
+      id, date: d!.date, itemIds: d!.itemIds, layout: d!.layout,
+      referenceId: d!.referenceId, createdAt: prev?.createdAt ?? Date.now(),
     };
     await put('plans', plan);
     setPlanDraft(null);
@@ -78,9 +117,21 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
     go('/calendar');
   }
 
+  /** Keep the outfit without a day: it shows on Created outfits as FOR FUN. */
+  async function saveForFun() {
+    if (!d!.itemIds.length) return toast('Add a few pieces from your wardrobe first.');
+    const id = d!.editingId ?? uid();
+    const prev = await get('plans', id);
+    await put('plans', { id, date: '', itemIds: d!.itemIds, layout: d!.layout, referenceId: d!.referenceId, createdAt: prev?.createdAt ?? Date.now() });
+    setPlanDraft(null);
+    toast('Saved to created outfits');
+    go('/looks');
+  }
+
   async function clearPlan() {
-    if (!existing || !confirm('Remove the plan for this day?')) return;
-    await remove('plans', existing.id);
+    const id = d!.editingId ?? existing?.id;
+    if (!id || !confirm(d!.forFun ? 'Delete this outfit?' : 'Remove the plan for this day?')) return;
+    await remove('plans', id);
     setPlanDraft(null);
     setExisting(null);
     setD({ date: d!.date, itemIds: [], layout: {} });
@@ -91,14 +142,14 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
   return (
     <div className="screen no-tabs">
       <header className="page-header">
-        <button onClick={() => { setPlanDraft(null); back('/wardrobe'); }}>‹ Back</button>
+        <button onClick={() => { setPlanDraft(null); back('/wardrobe'); }}>‹ Wardrobe</button>
         <span className="muted">{d.itemIds.length} {d.itemIds.length === 1 ? 'ITEM' : 'ITEMS'}</span>
       </header>
-      <h1 className="serif pad title-l" style={{ marginTop: 4 }}>Plan <i>a look</i></h1>
+      <h1 className="serif pad title-l" style={{ marginTop: 16 }}>Plan <i>a look</i></h1>
 
       <div className="pad seg-row" style={{ marginTop: 12, gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
         {week.map((day) => (
-          <button key={day} className="seg" aria-pressed={d.date === day} onClick={() => loadDay(day, d)} style={{ height: 44, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, fontSize: 9, letterSpacing: '0.1em', color: d.date === day ? undefined : 'var(--ink)' }}>
+          <button key={day} className="seg" aria-pressed={d.date === day} onClick={() => pickDay(day)} style={{ height: 44, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, color: d.date === day ? undefined : 'var(--ink)' }}>
             <span>{WD_SHORT[weekdayIndex(fromKey(day))]}</span>
             <span style={{ fontSize: 12 }}>{day.slice(8)}</span>
           </button>
@@ -109,15 +160,16 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
 
       <div className="pad" style={{ marginTop: 10, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, alignItems: 'center' }}>
         <span className="label" style={{ fontSize: 10 }}>PALETTE</span>
-        <Strip colors={colours.slice(0, 4)} height={24} />
+        <Strip colors={colours.slice(0, 6)} shares={[5, 3, 2, 2, 1, 1]} height={24} />
       </div>
 
-      <div className="pad" style={{ marginTop: 14 }}>
+      <div className="pad" style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <select aria-label="Choose where items come from" value={source} onChange={(e) => setSource(e.target.value as 'owned' | 'wish')}
           className="label" style={{ appearance: 'none', WebkitAppearance: 'none', background: 'transparent', border: 0, padding: 0, color: 'var(--ink)', cursor: 'pointer' }}>
           <option value="owned">FROM WARDROBE ▾</option>
           <option value="wish">FROM WISHLIST ▾</option>
         </select>
+        <button className="label muted" onClick={saveForFun} style={{ padding: '10px 0' }}>Save for fun</button>
       </div>
       <div className="pad" style={{ marginTop: 10, display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'none', paddingRight: 24 }}>
         {TYPE_GROUPS.map((g, i) => (
@@ -135,9 +187,9 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
           ))}
         </div>
       )}
-      {existing && (
+      {(d.editingId || existing) && (
         <div className="pad" style={{ marginTop: 10 }}>
-          <button className="btn-text muted" onClick={clearPlan}>Remove plan</button>
+          <button className="btn-text muted" onClick={clearPlan}>{d.forFun ? 'Delete outfit' : 'Remove plan'}</button>
         </div>
       )}
 
@@ -164,7 +216,7 @@ function TrayTile({ item, on, onClick }: { item: Item; on: boolean; onClick: () 
 function Board({ items, layout, onMove }: { items: Item[]; layout: Record<string, PlanSpot>; onMove: (id: string, spot: PlanSpot) => void }) {
   const box = useRef<HTMLDivElement>(null);
   return (
-    <div ref={box} className="tile" style={{ margin: '12px 24px 0', height: 316, display: 'block', touchAction: 'none' }}>
+    <div ref={box} className="tile" style={{ margin: '12px 24px 0', aspectRatio: `${BOARD_RATIO}`, display: 'block', touchAction: 'none' }}>
       {items.map((it, i) => (
         <BoardPiece key={it.id} item={it} z={i} spot={layout[it.id] ?? SPOTS[i % SPOTS.length]} box={box} onMove={(s) => onMove(it.id, s)} />
       ))}

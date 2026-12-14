@@ -45,7 +45,7 @@ export function Outfit({ id }: { id: string }) {
         <Icon name="back" />
       </button>
 
-      <div className="pad" style={{ paddingTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+      <div className="pad" style={{ paddingTop: 30, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
         <h1 className="serif" style={{ margin: 0, fontSize: 38, lineHeight: 1 }}>Look <i>{n}</i></h1>
         <span className="label">{fullDate(look.date)} · {look.time}</span>
       </div>

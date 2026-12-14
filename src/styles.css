@@ -63,7 +63,8 @@ img { display: block; }
 .underline { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 0.5px; }
 .rule { height: 0.5px; background: var(--line); }
 .hairline { height: 0.5px; background: var(--hair); }
-.hex-line { display: flex; justify-content: space-between; font-weight: 300; font-size: 8px; line-height: 1.5; letter-spacing: 0.02em; color: var(--faint); white-space: nowrap; }
+/* Colour codes under a palette: small and barely there. */
+.hex-line { display: flex; justify-content: space-between; font-weight: 300; font-size: 6px; line-height: 1.5; letter-spacing: 0.3px; color: var(--faint); white-space: nowrap; }
 
 /* ---------- page header: the top row of every screen ----------
    One shape everywhere: same top space, side padding, item box and type.
@@ -109,12 +110,13 @@ img { display: block; }
 .tabs button[aria-pressed='true'] { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 0.5px; }
 
 /* Wardrobe section tabs: the same row on Wardrobe, Created looks and Palettes. */
-.section-tabs { display: flex; justify-content: space-between; gap: 6px; }
+.section-tabs { display: flex; justify-content: space-between; gap: 6px; border-bottom: 0.5px solid var(--line); margin-left: 24px; margin-right: 24px; }
 .section-tabs a, .section-tabs button { height: 38px; padding: 0; display: flex; align-items: center; font-weight: 400; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 .section-tabs [aria-pressed='true'], .section-tabs [aria-current='page'] { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 0.5px; }
 
 /* fixed bottom actions on detail screens */
-.actions { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 24px calc(20px + var(--safe-bottom)); background: linear-gradient(to top, rgba(238, 235, 229, 0.92) 70%, rgba(238, 235, 229, 0)); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; max-width: 480px; margin: 0 auto; display: grid; gap: 8px; }
+/* Plain paper fill with a thin grey line on top, as in the design. */
+.actions { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 24px calc(20px + var(--safe-bottom)); background: var(--ground); border-top: 0.5px solid var(--hair); z-index: 20; max-width: 480px; margin: 0 auto; display: grid; gap: 8px; }
 .actions.two { grid-template-columns: 1fr 1fr; }
 
 /* ---------- tab bar ---------- */

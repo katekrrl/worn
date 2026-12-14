@@ -8,7 +8,18 @@ import { suggestTitle, STATE_TAGS, signed } from '../lib/suggest';
 import { customTags, addCustomTag } from '../lib/tags';
 import { go, back } from '../lib/router';
 import { useBlobUrl, useImage, useLive } from '../lib/hooks';
-import { Busy, Icon, Sheet, Strip, toast } from '../components/ui';
+import { Busy, Icon, Mosaic, Sheet, Strip, toast } from '../components/ui';
+
+/** A look's palette holds up to five colours. */
+const MAX_COLOURS = 5;
+
+/** Shares are kept summing to 100 when colours are added or removed. */
+function reshare(p: Swatch[]): Swatch[] {
+  const total = p.reduce((a, s) => a + s.share, 0) || 1;
+  const out = p.map((s) => ({ ...s, share: Math.max(1, Math.round((s.share / total) * 100)) }));
+  if (out.length) out[0].share += 100 - out.reduce((a, s) => a + s.share, 0);
+  return out;
+}
 
 function newDraft(): LogDraft {
   return { date: todayKey(), time: nowTime(), palette: [], title: '', titleEdited: false, rating: 0, mood: 0, tags: [], itemIds: [] };
@@ -32,6 +43,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
   const [tagList, setTagList] = useState<string[]>(customTags);
   const [addingTag, setAddingTag] = useState(false);
   const [newTag, setNewTag] = useState('');
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     if (!d && editId) get('looks', editId).then((l) => l && setD(fromLook(l)));
@@ -72,10 +84,21 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
     }
   }
 
-  // Each swatch row holds its own colour input, so tapping the row opens the picker directly (works on iPhone).
+  // Each colour block holds its own colour input, so tapping the block opens the picker directly (works on iPhone).
   function setSwatch(i: number, hex: string) {
     const palette: Swatch[] = d!.palette.map((s, j) => (j === i ? { ...s, hex: hex.toUpperCase(), name: colourName(hex) } : s));
     update({ palette });
+  }
+
+  function addSwatch() {
+    if (d!.palette.length >= MAX_COLOURS) return toast(`A palette holds up to ${MAX_COLOURS} colours.`);
+    // A neutral new block; tap it to set the colour.
+    const hex = '#9A958D';
+    update({ palette: reshare([...d!.palette, { hex, name: colourName(hex), share: 10 }]) });
+  }
+
+  function removeSwatch(i: number) {
+    update({ palette: reshare(d!.palette.filter((_, j) => j !== i)) });
   }
 
   async function save() {
@@ -126,7 +149,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
       </h1>
 
       <label className="pad" style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }}>
-        <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '0.5px solid var(--line)' }}>
+        <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '0.5px solid var(--line)', caretColor: 'var(--ink)' }}>
           <input
             type="text"
             aria-label="Outfit title"
@@ -135,7 +158,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
             onChange={(e) => setD({ ...d, title: e.target.value, titleEdited: true })}
             style={{ flex: 1, minWidth: 0, height: 36, border: 0, background: 'transparent', padding: 0, fontSize: 17, outline: 'none' }}
           />
-          {!d.titleEdited && d.title && <span className="meta faint" style={{ whiteSpace: 'nowrap' }}>SUGGESTED · EDIT</span>}
+          {!d.titleEdited && d.title && <span className="meta faint" style={{ fontSize: 10, whiteSpace: 'nowrap' }}>SUGGESTED</span>}
           {d.titleEdited && (
             <button type="button" className="meta faint" onClick={() => update({ titleEdited: false })} style={{ whiteSpace: 'nowrap', padding: '10px 0' }}>
               SUGGEST
@@ -148,42 +171,65 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
         <button onClick={choosePhoto} aria-label={photoUrl ? 'Change photo' : 'Add photo'} className="slot" style={{ width: 150, aspectRatio: '3 / 4' }}>
           {photoUrl ? <img src={photoUrl} alt="" /> : <span className="slot-label">ADD PHOTO</span>}
         </button>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0, height: 200 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
             <span className="label muted" style={{ fontSize: 10 }}>MAIN PALETTE</span>
-            <span className="label" style={{ fontSize: 10, color: 'var(--faint)', whiteSpace: 'nowrap' }}>EDIT</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {(d.palette.length ? d.palette : [null, null, null]).map((s, i) =>
-              s ? (
-                <label key={i} style={{ position: 'relative', display: 'grid', gridTemplateColumns: '44px 1fr', gap: 8, alignItems: 'center', textAlign: 'left', cursor: 'pointer' }}>
-                  <Strip colors={[s.hex]} height={44} />
-                  <span style={{ fontWeight: 400, fontSize: 10.5, lineHeight: 1.4 }}>
-                    {s.hex.slice(1)}
-                    <br />
-                    {s.name.toUpperCase()} · {s.share}%
-                  </span>
-                  <input
-                    type="color"
-                    aria-label={`Adjust ${s.name}`}
-                    value={s.hex.toLowerCase()}
-                    onChange={(e) => setSwatch(i, e.target.value)}
-                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 0, padding: 0 }}
-                  />
-                </label>
-              ) : (
-                <span key={i} style={{ height: 44, width: 44, borderRadius: 3, background: 'var(--slot)' }} />
-              ),
+            {d.palette.length > 0 && (
+              <button className="label faint" onClick={() => setEditing(!editing)} aria-pressed={editing} style={{ fontSize: 10, whiteSpace: 'nowrap', margin: '-12px 0', padding: '12px 0' }}>
+                {editing ? 'DONE' : 'EDIT'}
+              </button>
             )}
           </div>
-          {!d.palette.length && (
-            <span className="muted" style={{ fontSize: 12, lineHeight: 1.35 }}>Colours appear once you add a photo.</span>
-          )}
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {d.palette.length ? (
+              <Mosaic
+                colors={d.palette.map((s) => s.hex)}
+                shares={d.palette.map((s) => s.share)}
+                style={{ flex: 1, minHeight: 0 }}
+                block={(i, flex) => {
+                  const s = d.palette[i];
+                  return (
+                    <label key={i} style={{ position: 'relative', flex, minWidth: 0, borderRadius: 4, background: s.hex, cursor: 'pointer' }}>
+                      <input
+                        type="color"
+                        aria-label={`Change colour ${i + 1}`}
+                        value={s.hex.toLowerCase()}
+                        onChange={(e) => setSwatch(i, e.target.value)}
+                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 0, padding: 0 }}
+                      />
+                      {editing && d.palette.length > 1 && (
+                        <button
+                          aria-label={`Remove colour ${i + 1}`}
+                          onClick={(e) => { e.preventDefault(); removeSwatch(i); }}
+                          style={{ position: 'absolute', top: 2, right: 2, width: 26, height: 26, borderRadius: '50%', background: 'rgba(238, 235, 229, 0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                        >
+                          <Icon name="close" size={9} />
+                        </button>
+                      )}
+                    </label>
+                  );
+                }}
+              />
+            ) : (
+              <span className="muted" style={{ flex: 1, display: 'flex', alignItems: 'center', background: 'var(--slot)', borderRadius: 4, padding: 12, fontSize: 12, lineHeight: 1.35 }}>
+                Colours appear once you add a photo.
+              </span>
+            )}
+            <button
+              className="label faint"
+              aria-label="Add more colours"
+              aria-disabled={d.palette.length >= MAX_COLOURS}
+              onClick={addSwatch}
+              style={{ alignSelf: 'flex-start', fontSize: 9.5, lineHeight: 1, margin: '-14px 0', padding: '14px 0' }}
+            >
+              + ADD MORE COLOURS
+            </button>
+          </div>
         </div>
       </div>
 
       <section className="pad" style={{ marginTop: 24 }}>
-        <div className="label">01 — The look</div>
+        <div className="label">/01 Look rating</div>
         <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} className="scale-btn" aria-pressed={d.rating === n} aria-label={`Look ${n} of 5`} onClick={() => setD({ ...d, rating: n })}>
@@ -194,7 +240,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
       </section>
 
       <section className="pad" style={{ marginTop: 24 }}>
-        <div className="label">02 — How I feel</div>
+        <div className="label">/02 Feeling</div>
         <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
           {[-3, -2, -1, 0, 1, 2, 3].map((n) => (
             <button key={n} className="scale-btn" aria-pressed={d.mood === n} aria-label={`Mood ${n}`} onClick={() => setD({ ...d, mood: n })}>
@@ -208,7 +254,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
       </section>
 
       <section className="pad" style={{ marginTop: 24 }}>
-        <div className="label">03 — State of mind</div>
+        <div className="label">/03 State of mind</div>
         <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {[...STATE_TAGS, ...tagList].map((t) => (
             <button key={t} className="chip" aria-pressed={d.tags.includes(t)} onClick={() => setD({ ...d, tags: d.tags.includes(t) ? d.tags.filter((x) => x !== t) : [...d.tags, t] })}>
@@ -247,7 +293,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
 
       <section className="pad" style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <span className="label">04 — Reference</span>
+          <span className="label">/04 Reference</span>
           <span className="muted" style={{ fontSize: 13 }}>Optional. Palette or look you drew from.</span>
         </div>
         {ref ? (

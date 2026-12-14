@@ -3,8 +3,10 @@ import { all, TYPE_GROUPS as GROUPS } from '../lib/db';
 import { useLive } from '../lib/hooks';
 import { ItemTile, TabBar } from '../components/ui';
 
-export function Wardrobe() {
-  const [status, setStatus] = useState<'all' | 'owned' | 'wish'>('all');
+type Status = 'all' | 'owned' | 'wish';
+
+export function Wardrobe({ initial }: { initial?: string | null }) {
+  const [status, setStatus] = useState<Status>(initial === 'owned' || initial === 'wish' ? initial : 'all');
   const [group, setGroup] = useState(0);
   const items = useLive(() => all('items'), []) ?? [];
   const looks = useLive(() => all('looks'), []) ?? [];
@@ -28,12 +30,12 @@ export function Wardrobe() {
       </header>
       <h1 className="serif pad title-xl" style={{ marginTop: 4 }}>Wardrobe</h1>
 
-      <nav className="pad section-tabs" style={{ marginTop: 16 }} aria-label="Wardrobe sections">
+      <nav className="section-tabs" style={{ marginTop: 16 }} aria-label="Wardrobe sections">
         <button aria-pressed={status === 'all'} onClick={() => setStatus('all')}>ALL</button>
         <button aria-pressed={status === 'owned'} onClick={() => setStatus('owned')}>OWNED</button>
         <button aria-pressed={status === 'wish'} onClick={() => setStatus('wish')}>WISHLIST</button>
         <a href="#/looks">CREATED OUTFITS</a>
-        <a href="#/references">PALETTES</a>
+        <a href="#/palettes">PALETTES</a>
       </nav>
       <div style={{ margin: '12px 0 0 24px', display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'none', paddingRight: 24 }}>
         {GROUPS.map((g, i) => (

@@ -43,7 +43,8 @@ export function Calendar() {
   const selDate = fromKey(sel);
   const main = selLooks[0];
   const status = sel === today ? 'TODAY' : selLooks.length ? 'LOGGED' : selPlan ? 'PLANNED' : sel > today ? 'AHEAD' : 'EMPTY';
-  const summaryHref = main ? `#/look/${main.id}` : selPlan || sel >= today ? `#/planner?date=${sel}` : undefined;
+  // Today with nothing logged opens Log (as the text says); a day ahead opens the planner.
+  const summaryHref = main ? `#/look/${main.id}` : selPlan ? `#/planner?date=${sel}` : sel === today ? '#/log?new=1' : sel > today ? `#/planner?date=${sel}` : undefined;
   const SelBlock = summaryHref ? 'a' : 'section';
 
   return (
@@ -105,7 +106,7 @@ export function Calendar() {
           <span className="label muted">{WEEKDAYS[weekdayIndex(selDate)]} · {status}</span>
           <span className="serif" style={{ fontSize: 46, lineHeight: 0.9 }}>{sel.slice(8)}.{sel.slice(5, 7)}</span>
           <span style={{ fontSize: 14, lineHeight: 1.35 }}>
-            {main ? main.title + (selLooks.length > 1 ? ` · ${selLooks.length} looks` : '') : selPlan ? 'Planned look from your wardrobe' : sel >= today ? 'Plan a look for this day' : 'Nothing logged'}
+            {main ? main.title + (selLooks.length > 1 ? ` · ${selLooks.length} looks` : '') : selPlan ? 'Planned look from your wardrobe' : sel === today ? 'Nothing logged yet' : sel > today ? 'Plan a look for this day' : 'Nothing logged'}
           </span>
           <span className="label">
             {main ? `LOOK ${main.rating}/5 · MOOD ${signed(main.mood)}` : selPlan ? `${selPlan.itemIds.length} ITEMS${selPlan.referenceId ? ' · 1 REFERENCE' : ''}` : sel === today ? 'TAP TO LOG A LOOK' : ''}

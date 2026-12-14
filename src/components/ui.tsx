@@ -20,14 +20,53 @@ export function Icon({ name, size = 14, stroke = '#22201D' }: { name: 'back' | '
   );
 }
 
-/** Palette strip; widths follow the shares. A very light colour gets a faint edge. */
-export function Strip({ colors, height, shares, radius = 3 }: { colors: string[]; height: number; shares?: number[]; radius?: number }) {
+/**
+ * Palette strip; widths follow the shares. A very light colour gets a faint edge.
+ * With `gap`, each colour is its own rounded block with a small space between.
+ */
+export function Strip({ colors, height, shares, radius = 3, gap = 0 }: { colors: string[]; height: number; shares?: number[]; radius?: number; gap?: number }) {
   if (!colors.length) return <span className="strip" style={{ height, background: 'var(--slot)', borderRadius: radius }} />;
+  if (gap) {
+    return (
+      <span style={{ display: 'flex', gap, height }}>
+        {colors.map((c, i) => (
+          <span key={i} style={{ flex: shares?.[i] ?? 1, background: c, borderRadius: radius }} />
+        ))}
+      </span>
+    );
+  }
   return (
     <span className="strip" style={{ height, borderRadius: radius }}>
       {colors.map((c, i) => (
         <span key={i} className={luminance(c) > 0.78 ? 'light-edge' : undefined} style={{ flex: shares?.[i] ?? 1, background: c }} />
       ))}
+    </span>
+  );
+}
+
+/** Default block weights for a palette without shares (references): the first colours are the main ones. */
+const MOSAIC_WEIGHTS = [40, 25, 15, 20, 12];
+
+/**
+ * Palette mosaic: the two main colours on a 65% top row, the rest on a 35% bottom row,
+ * widths by share, 3px gaps, 4px corners. `block` renders each colour (for tap-to-edit blocks).
+ */
+export function Mosaic({ colors, shares, style, block }: {
+  colors: string[];
+  shares?: number[];
+  style?: React.CSSProperties;
+  block?: (i: number, flex: number) => ReactNode;
+}) {
+  const weight = (i: number) => Math.max(1, shares?.[i] ?? MOSAIC_WEIGHTS[i] ?? 10);
+  const cell = (i: number) =>
+    block ? block(i, weight(i)) : <span key={i} style={{ flex: weight(i), minWidth: 0, background: colors[i], borderRadius: 4 }} />;
+  const idx = colors.map((_, i) => i);
+  const top = colors.length > 2 ? idx.slice(0, 2) : idx;
+  const bottom = colors.length > 2 ? idx.slice(2) : [];
+  return (
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 3, ...style }}>
+      <span style={{ flex: 65, minHeight: 0, display: 'flex', gap: 3 }}>{top.map(cell)}</span>
+      {bottom.length > 0 && <span style={{ flex: 35, minHeight: 0, display: 'flex', gap: 3 }}>{bottom.map(cell)}</span>}
     </span>
   );
 }

@@ -16,7 +16,6 @@ export function Today() {
     <div className="screen">
       <header className="page-header">
         <span>WORN</span>
-        <a href="#/references">References</a>
       </header>
       <section className="pad" style={{ paddingTop: 6, display: 'flex', alignItems: 'last baseline', justifyContent: 'space-between' }}>
         <h1 className="serif" style={{ margin: 0, fontSize: 104, lineHeight: 0.85, letterSpacing: '-0.03em' }}>{dayMonth(key)}</h1>
