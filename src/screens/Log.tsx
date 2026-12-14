@@ -9,8 +9,9 @@ import { suggestTitle, STATE_TAGS, signed } from '../lib/suggest';
 import { customTags, addCustomTag } from '../lib/tags';
 import { go, back } from '../lib/router';
 import { useBlobUrl, useImage, useLive } from '../lib/hooks';
-import { Busy, Icon, Mosaic, Sheet, Strip, toast } from '../components/ui';
+import { Busy, Icon, Mosaic, Sheet, toast } from '../components/ui';
 import { Crop } from '../components/Crop';
+import { RefPreview, refLabel, useChosenRefs } from '../components/RefPreview';
 
 /** A look's palette holds up to five colours. */
 const MAX_COLOURS = 5;
@@ -30,7 +31,7 @@ function newDraft(): LogDraft {
 function fromLook(l: Look): LogDraft {
   return {
     editingId: l.id, date: l.date, time: l.time, photoId: l.photoId, palette: l.palette, title: l.title, titleEdited: true,
-    rating: l.rating, mood: l.mood, tags: l.tags, itemIds: l.itemIds, referenceId: l.referenceId,
+    rating: l.rating, mood: l.mood, tags: l.tags, itemIds: l.itemIds, referenceId: l.referenceId, lookRefId: l.lookRefId,
   };
 }
 
@@ -59,7 +60,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
     if (fresh) go('/log', { replace: true });
   }, [fresh]);
 
-  const ref = useLive(() => (d?.referenceId ? get('refs', d.referenceId) : Promise.resolve(undefined)), [d?.referenceId]);
+  const { palette: refPalette, look: refLook } = useChosenRefs(d?.referenceId, d?.lookRefId);
   const sameDay = useLive(() => looksOn(d?.date ?? todayKey()), [d?.date]);
   const newUrl = useBlobUrl(d?.photo);
   const savedUrl = useImage(d?.photo ? undefined : d?.photoId);
@@ -139,7 +140,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
         date: d!.date, time: d!.time, photoId: photoId!,
         title: d!.title.trim() || suggestTitle(d!.time, d!.palette),
         rating: d!.rating || 3, mood: d!.mood, tags: d!.tags, palette: d!.palette,
-        itemIds: d!.itemIds, referenceId: d!.referenceId,
+        itemIds: d!.itemIds, referenceId: d!.referenceId, lookRefId: d!.lookRefId,
       };
       await put('looks', look);
       setLogDraft(null);
@@ -314,13 +315,13 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
       </section>
 
       <section className="pad" style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
           <span className="label">/04 Reference</span>
-          <span className="muted" style={{ fontSize: 13 }}>Optional. Palette or look you drew from.</span>
+          <span className="muted" style={{ fontSize: 13 }}>{refPalette || refLook ? refLabel(refPalette, refLook) : 'Optional. Palette or look you drew from.'}</span>
         </div>
-        {ref ? (
-          <a href="#/references?pick=log" aria-label={`Reference: ${ref.name}`} style={{ height: 44, display: 'flex', alignItems: 'center' }}>
-            <span style={{ width: 60, display: 'block' }}><Strip colors={ref.colors.slice(0, 3)} height={34} /></span>
+        {refPalette || refLook ? (
+          <a href="#/references?pick=log" aria-label={`Reference: ${refLabel(refPalette, refLook)}`} style={{ height: 44, display: 'flex', alignItems: 'center', flex: 'none' }}>
+            <RefPreview palette={refPalette} look={refLook} />
           </a>
         ) : (
           <a href="#/references?pick=log" aria-label="Choose a reference" style={{ width: 44, height: 44, marginRight: -14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

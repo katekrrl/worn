@@ -14,7 +14,8 @@ export function Palettes() {
   const [busy, setBusy] = useState(false);
   const [crop, cropper] = useCrop();
 
-  const used = (id: string) => looks.filter((l) => l.referenceId === id).length + plans.filter((p) => p.referenceId === id).length;
+  const uses = (x: { referenceId?: string; lookRefId?: string }, id: string) => x.referenceId === id || x.lookRefId === id;
+  const used = (id: string) => looks.filter((l) => uses(l, id)).length + plans.filter((p) => uses(p, id)).length;
   const [first, ...rest] = refs;
 
   async function add() {

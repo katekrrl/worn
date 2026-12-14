@@ -7,13 +7,14 @@ import { signed, MOOD_WORDS } from '../lib/suggest';
 import { setLogDraft } from '../lib/drafts';
 import { back, go } from '../lib/router';
 import { Icon, ItemTile, Sheet, Strip, toast, ask } from '../components/ui';
+import { RefPreview, refLabel, useChosenRefs } from '../components/RefPreview';
 
 export function Outfit({ id }: { id: string }) {
   // Missing records resolve to null (not undefined), so "no longer exists" can be told apart from loading.
   const look = useLive(() => get('looks', id).then((l) => l ?? null), [id]);
   const dayLooks = useLive(() => (look ? looksOn(look.date) : Promise.resolve([])), [look?.date]) ?? [];
   const items = useLive(() => all('items'), []) ?? [];
-  const ref = useLive(() => (look?.referenceId ? get('refs', look.referenceId) : Promise.resolve(undefined)), [look?.referenceId]);
+  const { palette: refPalette, look: refLook } = useChosenRefs(look?.referenceId, look?.lookRefId);
   const photo = useImage(look?.photoId);
   const [tagging, setTagging] = useState(false);
   const [zoom, setZoom] = useState(false);
@@ -93,10 +94,10 @@ export function Outfit({ id }: { id: string }) {
       <a href={`#/references?pick=look:${look.id}`} style={{ margin: '14px 24px 0', paddingTop: 10, borderTop: '0.5px solid var(--hair)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', minHeight: 44 }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span className="meta">REFERENCE</span>
-          {ref && <span className="serif" style={{ fontSize: 20, lineHeight: 1, fontStyle: 'italic' }}>{ref.name}</span>}
-          {!ref && <span className="muted" style={{ fontSize: 13 }}>None yet</span>}
+          {(refPalette || refLook) && <span className="serif" style={{ fontSize: 20, lineHeight: 1, fontStyle: 'italic' }}>{refLabel(refPalette, refLook)}</span>}
+          {!refPalette && !refLook && <span className="muted" style={{ fontSize: 13 }}>None yet</span>}
         </span>
-        {ref ? <span style={{ width: 72 }}><Strip colors={ref.colors.slice(0, 3)} height={20} /></span> : <Icon name="next" />}
+        {refPalette || refLook ? <RefPreview palette={refPalette} look={refLook} height={refLook ? 40 : 20} /> : <Icon name="next" />}
       </a>
 
       <div className="pad" style={{ marginTop: 26, display: 'flex', justifyContent: 'space-between' }}>

@@ -18,6 +18,7 @@ export type LogDraft = {
   tags: string[];
   itemIds: string[];
   referenceId?: string;
+  lookRefId?: string;
 };
 
 export type PlanDraft = {
@@ -26,6 +27,7 @@ export type PlanDraft = {
   itemIds: string[];
   layout: Record<string, PlanSpot>;
   referenceId?: string;
+  lookRefId?: string;
   /** Editing an outfit saved without a day ("for fun"). */
   forFun?: boolean;
 };

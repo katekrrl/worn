@@ -5,6 +5,7 @@ import { useImage, useLive } from '../lib/hooks';
 import { addDays, dayMonth, fromKey, todayKey, weekdayIndex, WD_SHORT } from '../lib/dates';
 import { back, go } from '../lib/router';
 import { Icon, Strip, toast, ask } from '../components/ui';
+import { RefPreview, refLabel, useChosenRefs } from '../components/RefPreview';
 
 const SPOTS: PlanSpot[] = [
   { x: 0.03, y: 0.04, w: 0.42 }, { x: 0.5, y: 0.02, w: 0.38 }, { x: 0.55, y: 0.38, w: 0.34 },
@@ -31,14 +32,14 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
   const allItems = useLive(() => all('items'), []) ?? [];
   const [source, setSource] = useState<'owned' | 'wish'>('owned');
   const [cat, setCat] = useState(0);
-  const ref = useLive(() => (d?.referenceId ? get('refs', d.referenceId) : Promise.resolve(undefined)), [d?.referenceId]);
+  const { palette: refPalette, look: refLook } = useChosenRefs(d?.referenceId, d?.lookRefId);
   const [existing, setExisting] = useState<Plan | null>(null);
 
   // Load the plan for a day, or start an empty one.
   async function loadDay(day: string, carry?: PlanDraft) {
     const [plan] = await plansOn(day);
     setExisting(plan ?? null);
-    if (plan) setD({ editingId: plan.id, date: day, itemIds: plan.itemIds, layout: plan.layout, referenceId: plan.referenceId });
+    if (plan) setD({ editingId: plan.id, date: day, itemIds: plan.itemIds, layout: plan.layout, referenceId: plan.referenceId, lookRefId: plan.lookRefId });
     else setD(carry ? { ...carry, editingId: undefined, date: day } : { date: day, itemIds: [], layout: {} });
   }
 
@@ -51,7 +52,7 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
       // An outfit opened from Created outfits. One saved "for fun" has no day yet: aim it at today.
       get('plans', planId).then((p) => {
         if (!p) return loadDay(date || start);
-        setD({ editingId: p.id, date: p.date || start, itemIds: p.itemIds, layout: p.layout, referenceId: p.referenceId, forFun: !p.date });
+        setD({ editingId: p.id, date: p.date || start, itemIds: p.itemIds, layout: p.layout, referenceId: p.referenceId, lookRefId: p.lookRefId, forFun: !p.date });
         if (p.date) setExisting(p);
         else plansOn(start).then(([other]) => setExisting(other ?? null));
       });
@@ -109,7 +110,7 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
     const prev = await get('plans', id);
     const plan: Plan = {
       id, date: d!.date, itemIds: d!.itemIds, layout: d!.layout,
-      referenceId: d!.referenceId, createdAt: prev?.createdAt ?? Date.now(),
+      referenceId: d!.referenceId, lookRefId: d!.lookRefId, createdAt: prev?.createdAt ?? Date.now(),
     };
     await put('plans', plan);
     setPlanDraft(null);
@@ -122,7 +123,7 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
     if (!d!.itemIds.length) return toast('Add a few pieces from your wardrobe first.');
     const id = d!.editingId ?? uid();
     const prev = await get('plans', id);
-    await put('plans', { id, date: '', itemIds: d!.itemIds, layout: d!.layout, referenceId: d!.referenceId, createdAt: prev?.createdAt ?? Date.now() });
+    await put('plans', { id, date: '', itemIds: d!.itemIds, layout: d!.layout, referenceId: d!.referenceId, lookRefId: d!.lookRefId, createdAt: prev?.createdAt ?? Date.now() });
     setPlanDraft(null);
     toast('Saved to created outfits');
     go('/looks');
@@ -188,13 +189,13 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
       )}
       {/* Reference: a palette or look this outfit draws from (same section as on Log). */}
       <section className="pad" style={{ marginTop: 22, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
           <span className="label">Reference</span>
-          <span className="muted" style={{ fontSize: 13 }}>{ref ? ref.name : 'Optional. Palette or look you drew from.'}</span>
+          <span className="muted" style={{ fontSize: 13 }}>{refPalette || refLook ? refLabel(refPalette, refLook) : 'Optional. Palette or look you drew from.'}</span>
         </div>
-        {ref ? (
-          <a href="#/references?pick=plan" aria-label={`Reference: ${ref.name}`} style={{ height: 44, display: 'flex', alignItems: 'center' }}>
-            <span style={{ width: 60, display: 'block' }}><Strip colors={ref.colors.slice(0, 3)} height={34} /></span>
+        {refPalette || refLook ? (
+          <a href="#/references?pick=plan" aria-label={`Reference: ${refLabel(refPalette, refLook)}`} style={{ height: 44, display: 'flex', alignItems: 'center', flex: 'none' }}>
+            <RefPreview palette={refPalette} look={refLook} />
           </a>
         ) : (
           <a href="#/references?pick=plan" aria-label="Choose a reference" style={{ width: 44, height: 44, marginRight: -14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

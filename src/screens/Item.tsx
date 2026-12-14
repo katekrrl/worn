@@ -46,6 +46,7 @@ export function ItemScreen({ id }: { id: string }) {
       itemIds: existing ? [...new Set([...existing.itemIds, item!.id])] : [item!.id],
       layout: existing?.layout ?? {},
       referenceId: existing?.referenceId,
+      lookRefId: existing?.lookRefId,
     });
     go('/planner');
   }

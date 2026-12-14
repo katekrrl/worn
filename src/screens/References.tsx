@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { all, get, put, uid, deleteReference, type Reference } from '../lib/db';
 import { useLive } from '../lib/hooks';
 import { getLogDraft, setLogDraft, getPlanDraft, setPlanDraft } from '../lib/drafts';
@@ -50,19 +50,27 @@ export async function uploadReferences(
 
 /**
  * Saved palettes and look images.
- * `pick` = where a chosen reference goes: "log" (look being logged), "plan", or "look:<id>".
+ * `pick` = where the chosen references go: "log" (look being logged), "plan", or "look:<id>".
+ * When picking, a palette and a look image are chosen independently: either, both, or none.
  */
 export function References({ pick }: { pick?: string | null }) {
   const refs = (useLive(() => all('refs'), []) ?? []).sort((a, b) => b.createdAt - a.createdAt);
   const looks = useLive(() => all('looks'), []) ?? [];
   const plans = useLive(() => all('plans'), []) ?? [];
-  const current = pick === 'log' ? getLogDraft()?.referenceId : pick === 'plan' ? getPlanDraft()?.referenceId : undefined;
-  const [sel, setSel] = useState<string | undefined>(current);
+  const draft = pick === 'log' ? getLogDraft() : pick === 'plan' ? getPlanDraft() : undefined;
+  const [sel, setSel] = useState<string | undefined>(draft?.referenceId);
+  const [selLook, setSelLook] = useState<string | undefined>(draft?.lookRefId);
+  // A saved look: start from what it already has.
+  useEffect(() => {
+    if (!pick?.startsWith('look:')) return;
+    get('looks', pick.slice(5)).then((l) => { setSel(l?.referenceId); setSelLook(l?.lookRefId); });
+  }, [pick]);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Reference | null>(null);
   const [crop, cropper] = useCrop();
 
-  const used = (id: string) => looks.filter((l) => l.referenceId === id).length + plans.filter((p) => p.referenceId === id).length;
+  const uses = (x: { referenceId?: string; lookRefId?: string }, id: string) => x.referenceId === id || x.lookRefId === id;
+  const used = (id: string) => looks.filter((l) => uses(l, id)).length + plans.filter((p) => uses(p, id)).length;
   const palettes = refs;
   const withImages = refs.filter((r) => r.photoId);
 
@@ -74,20 +82,21 @@ export function References({ pick }: { pick?: string | null }) {
   async function attach() {
     if (pick === 'log') {
       const d = getLogDraft();
-      if (d) setLogDraft({ ...d, referenceId: sel });
+      if (d) setLogDraft({ ...d, referenceId: sel, lookRefId: selLook });
       back('/log');
     } else if (pick === 'plan') {
       const d = getPlanDraft();
-      if (d) setPlanDraft({ ...d, referenceId: sel });
+      if (d) setPlanDraft({ ...d, referenceId: sel, lookRefId: selLook });
       back('/planner');
     } else if (pick?.startsWith('look:')) {
       const look = await get('looks', pick.slice(5));
-      if (look) await put('looks', { ...look, referenceId: sel });
+      if (look) await put('looks', { ...look, referenceId: sel, lookRefId: selLook });
       back('/today');
     }
   }
 
-  const selName = refs.find((r) => r.id === sel)?.name;
+  const selName = [refs.find((r) => r.id === sel)?.name, selLook && `look ${refs.find((r) => r.id === selLook)?.name}`].filter(Boolean).join(' and ');
+  const any = !!(sel || selLook);
   const target = pick === 'plan' ? 'PLAN' : 'LOOK';
 
   return (
@@ -97,6 +106,7 @@ export function References({ pick }: { pick?: string | null }) {
         <button onClick={upload}>+ Upload</button>
       </header>
       <h1 className="serif pad" style={{ margin: '4px 0 0', fontSize: 56, lineHeight: 0.9, letterSpacing: '-0.02em' }}>References</h1>
+      {pick && palettes.length > 0 && <p className="pad muted" style={{ margin: '10px 0 0', fontSize: 13 }}>Choose a palette, a look, or both.</p>}
 
       <div className="pad label" style={{ marginTop: 18, display: 'flex', justifyContent: 'space-between', paddingBottom: 8 }}>
         <span>PALETTES · {palettes.length}</span>
@@ -111,7 +121,7 @@ export function References({ pick }: { pick?: string | null }) {
         {pick && palettes.length > 0 && (
           <button onClick={() => setSel(undefined)} aria-pressed={!sel} style={{ padding: '10px 0', borderBottom: '0.5px solid var(--hair)', display: 'grid', gridTemplateColumns: '18px 1fr', gap: 10, alignItems: 'center', textAlign: 'left' }}>
             <Dot on={!sel} />
-            <span className="muted" style={{ fontSize: 14 }}>No reference</span>
+            <span className="muted" style={{ fontSize: 14 }}>No palette</span>
           </button>
         )}
         {palettes.map((r) => (
@@ -135,19 +145,33 @@ export function References({ pick }: { pick?: string | null }) {
         <>
           <div className="pad label" style={{ marginTop: 18 }}>LOOKS · {withImages.length}</div>
           <div className="pad" style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-            {withImages.map((r) => (
-              <button key={r.id} onClick={() => (pick ? setSel(r.id) : setEditing(r))} aria-label={r.name} style={{ display: 'block', outline: pick && sel === r.id ? '1px solid var(--navy)' : 'none' }}>
-                <Photo id={r.photoId} thumb style={{ aspectRatio: '3 / 4' }} />
-              </button>
-            ))}
+            {withImages.map((r) => {
+              const on = !!pick && selLook === r.id;
+              return (
+                <button
+                  key={r.id}
+                  onClick={() => (pick ? setSelLook(on ? undefined : r.id) : setEditing(r))}
+                  aria-label={pick ? `Look: ${r.name}` : r.name}
+                  aria-pressed={pick ? on : undefined}
+                  style={{ display: 'block', position: 'relative', outline: on ? '1.5px solid var(--navy)' : 'none', outlineOffset: 2 }}
+                >
+                  <Photo id={r.photoId} thumb style={{ aspectRatio: '3 / 4' }} />
+                  {pick && (
+                    <span aria-hidden="true" style={{ position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: '50%', border: '0.5px solid var(--line)', background: on ? 'var(--navy)' : 'var(--ground)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {on && <svg width="10" height="8" viewBox="0 0 10 8"><path d="M1 4l3 3 5-6" fill="none" stroke="#FFFFFF" strokeWidth="1.2" /></svg>}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </>
       )}
 
       {pick && palettes.length > 0 && (
         <div className="actions">
-          <button className="btn btn-primary" onClick={attach} aria-label={sel ? `Apply ${selName}` : undefined}>
-            {sel ? 'Apply' : `No reference for this ${target.toLowerCase()}`}
+          <button className="btn btn-primary" onClick={attach} aria-label={any ? `Apply ${selName}` : undefined}>
+            {any ? 'Apply' : `No reference for this ${target.toLowerCase()}`}
           </button>
         </div>
       )}

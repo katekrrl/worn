@@ -19,7 +19,10 @@ export type Look = {
   tags: string[];
   palette: Swatch[];
   itemIds: string[];
+  /** Palette this look draws from (a reference). */
   referenceId?: string;
+  /** Look image this look draws from (a reference with a photo); independent of the palette. */
+  lookRefId?: string;
 };
 
 export const ITEM_TYPES = [
@@ -87,7 +90,9 @@ export type Plan = {
   itemIds: string[];
   /** Position on the board, as fractions of the board size. */
   layout: Record<string, PlanSpot>;
+  /** Palette, and look image, this outfit draws from (both references; either may be missing). */
   referenceId?: string;
+  lookRefId?: string;
   createdAt: number;
 };
 
@@ -221,11 +226,16 @@ export async function deleteItem(item: Item) {
 export async function deleteReference(ref: Reference) {
   const d = await db();
   await d.delete('refs', ref.id);
+  const clear = <T extends { referenceId?: string; lookRefId?: string }>(x: T): T => ({
+    ...x,
+    referenceId: x.referenceId === ref.id ? undefined : x.referenceId,
+    lookRefId: x.lookRefId === ref.id ? undefined : x.lookRefId,
+  });
   for (const look of await d.getAll('looks')) {
-    if (look.referenceId === ref.id) await d.put('looks', { ...look, referenceId: undefined });
+    if (look.referenceId === ref.id || look.lookRefId === ref.id) await d.put('looks', clear(look));
   }
   for (const plan of await d.getAll('plans')) {
-    if (plan.referenceId === ref.id) await d.put('plans', { ...plan, referenceId: undefined });
+    if (plan.referenceId === ref.id || plan.lookRefId === ref.id) await d.put('plans', clear(plan));
   }
   if (ref.photoId) await deleteBlobs([ref.photoId, thumbId(ref.photoId)]);
   notifyChange();

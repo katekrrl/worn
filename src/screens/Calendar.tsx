@@ -109,7 +109,7 @@ export function Calendar() {
             {main ? main.title + (selLooks.length > 1 ? ` · ${selLooks.length} looks` : '') : selPlan ? 'Planned look from your wardrobe' : sel === today ? 'Nothing logged yet' : sel > today ? 'Plan a look for this day' : 'Nothing logged'}
           </span>
           <span className="label">
-            {main ? `LOOK ${main.rating}/5 · MOOD ${signed(main.mood)}` : selPlan ? `${selPlan.itemIds.length} ITEMS${selPlan.referenceId ? ' · 1 REFERENCE' : ''}` : sel === today ? 'TAP TO LOG A LOOK' : ''}
+            {main ? `LOOK ${main.rating}/5 · MOOD ${signed(main.mood)}` : selPlan ? `${selPlan.itemIds.length} ITEMS${refCount(selPlan) ? ` · ${refCount(selPlan)} REFERENCE${refCount(selPlan) > 1 ? 'S' : ''}` : ''}` : sel === today ? 'TAP TO LOG A LOOK' : ''}
           </span>
         </span>
         <span style={{ display: 'block' }}>
@@ -120,3 +120,5 @@ export function Calendar() {
     </div>
   );
 }
+
+const refCount = (p: { referenceId?: string; lookRefId?: string }) => (p.referenceId ? 1 : 0) + (p.lookRefId ? 1 : 0);
