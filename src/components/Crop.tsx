@@ -108,7 +108,7 @@ export function Crop({ blob, onDone, onCancel }: { blob: Blob; onDone: (cropped:
 
   const p = Math.round(((view.z - 1) / 3) * 100);
   return (
-    <div role="dialog" aria-label="Crop photo" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'var(--ground)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'var(--safe-top)' }}>
+    <div role="dialog" aria-label="Crop photo" aria-modal="true" className="fill-below" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'var(--ground)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'var(--safe-top)' }}>
       <header className="page-header" style={{ width: '100%', maxWidth: 480 }}>
         <button onClick={onCancel}>Cancel</button>
         <span className="muted">Crop · 3:4</span>

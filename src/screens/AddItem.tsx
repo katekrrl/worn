@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { get, getBlob, put, uid, putBlob, deleteBlobs, thumbId, ITEM_TYPES, coloursOf, type Item, type ItemType } from '../lib/db';
 import { pickImages, pixelsOf, resize, storePhoto } from '../lib/image';
-import { cutout, studio, NO_TWEAKS, type Tweaks } from '../lib/studio';
+import { cutout, studio, previewSource, tweakPixels, NO_TWEAKS, type Tweaks } from '../lib/studio';
 import { colourName, deltaE, hexToRgb, itemColours, rgbToLab } from '../lib/colour';
 import { suggestItemName } from '../lib/suggest';
 import { todayKey } from '../lib/dates';
@@ -294,17 +294,13 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
 
       {editing && (
         <Sheet label="Edit cutout" onClose={() => setEditing(false)}>
-          {originalUrl && (
-            <div style={{ height: 200, marginBottom: 14, background: 'var(--slot)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              <img src={originalUrl} alt="The photo being adjusted" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-            </div>
-          )}
+          {original && <TweakPreview original={original} cut={cut ?? null} tweaks={pending} />}
           <div className="label" style={{ marginBottom: 6 }}>Edit cutout</div>
           <p className="muted" style={{ fontSize: 13, lineHeight: 1.4 }}>
             Adjust the light of this photo. The original is kept, so you can always reset.
           </p>
           {TWEAK_CONTROLS.map(({ key, label }) => (
-            <label key={key} className="field" style={{ display: 'grid', gap: 6, marginTop: 16 }}>
+            <label key={key} style={{ display: 'grid', gap: 6, marginTop: 16 }}>
               <span className="label" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 {label}
                 <span>{pending[key] > 0 ? `+${pending[key]}` : pending[key]}</span>
@@ -328,6 +324,37 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
         </Sheet>
       )}
       {busy && <Busy label={busy.label} progress={busy.progress} />}
+    </div>
+  );
+}
+
+/** The garment with the slider values applied, redrawn live as a slider moves. */
+function TweakPreview({ original, cut, tweaks }: { original: Blob; cut: Blob | null; tweaks: Tweaks }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [src, setSrc] = useState<ImageData | null>(null);
+  useEffect(() => {
+    let live = true;
+    previewSource(original, cut).then((px) => live && setSrc(px)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [original, cut]);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c || !src) return;
+    // Coalesce fast slider moves into one redraw per frame.
+    const id = requestAnimationFrame(() => {
+      c.width = src.width;
+      c.height = src.height;
+      const out = new ImageData(src.width, src.height);
+      tweakPixels(src, out, tweaks);
+      c.getContext('2d')!.putImageData(out, 0, 0);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [src, tweaks]);
+  return (
+    <div className="tile" style={{ height: 240, marginBottom: 14, padding: 16 }}>
+      <canvas ref={ref} role="img" aria-label="Preview of the adjusted picture" style={{ maxWidth: '100%', maxHeight: '100%', width: 'auto', height: 'auto', display: src ? 'block' : 'none' }} />
     </div>
   );
 }

@@ -101,6 +101,48 @@ function readPixels(c: HTMLCanvasElement): ImageData {
 }
 
 /**
+ * Light + manual tweaks, pixel by pixel: `src` → `dst` (may be the same ImageData).
+ * Shared by the saved studio image and the live preview in the Edit cutout sheet.
+ */
+export function tweakPixels(src: ImageData, dst: ImageData, tweaks: Tweaks, gain: [number, number, number] = [1, 1, 1]) {
+  const bright = 2 ** (tweaks.brightness / 100);
+  const warm = (tweaks.warmth / 100) * 0.12;
+  const contrast = 1 + (tweaks.contrast / 100) * 0.6;
+  const clamp255 = (v: number) => Math.max(0, Math.min(255, v));
+  const a = src.data, d = dst.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i] * gain[0] * bright * (1 + warm);
+    const g = a[i + 1] * gain[1] * bright;
+    const b = a[i + 2] * gain[2] * bright * (1 - warm);
+    d[i] = clamp255((r - 128) * contrast + 128);
+    d[i + 1] = clamp255((g - 128) * contrast + 128);
+    d[i + 2] = clamp255((b - 128) * contrast + 128);
+    d[i + 3] = a[i + 3];
+  }
+}
+
+/**
+ * Small, trimmed, light-corrected garment pixels for the live preview (no manual tweaks yet).
+ * Without a cutout, the whole photo is used.
+ */
+export async function previewSource(originalBlob: Blob, cutoutBlob: Blob | null, max = 520): Promise<ImageData> {
+  const orig = await decode(originalBlob);
+  if (!cutoutBlob) return readPixels(drawScaled(orig, max));
+  const cut = drawScaled(await decode(cutoutBlob), max);
+  const cutPx = readPixels(cut);
+  const o = canvas(cut.width, cut.height);
+  o.getContext('2d')!.drawImage(orig, 0, 0, cut.width, cut.height);
+  const gain = lightCorrection(readPixels(o), cutPx);
+  const box = alphaBounds(cutPx) ?? { x: 0, y: 0, w: cut.width, h: cut.height };
+  const t = canvas(box.w, box.h);
+  const ctx = t.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(cut, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+  const px = ctx.getImageData(0, 0, box.w, box.h);
+  tweakPixels(px, px, NO_TWEAKS, gain);
+  return px;
+}
+
+/**
  * Build the studio image from the original photo and its cutout.
  * Returns a transparent PNG at 1000×1200 and the garment's dominant colour.
  */
@@ -126,18 +168,7 @@ export async function studio(
   tctx.drawImage(cut, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
   const tp = tctx.getImageData(0, 0, box.w, box.h);
   // Manual tweaks from the Edit cutout sheet, applied on top of the automatic light correction.
-  const bright = 2 ** (tweaks.brightness / 100);
-  const warm = (tweaks.warmth / 100) * 0.12;
-  const contrast = 1 + (tweaks.contrast / 100) * 0.6;
-  const clamp255 = (v: number) => Math.max(0, Math.min(255, v));
-  for (let i = 0; i < tp.data.length; i += 4) {
-    const r = tp.data[i] * gain[0] * bright * (1 + warm);
-    const g = tp.data[i + 1] * gain[1] * bright;
-    const b = tp.data[i + 2] * gain[2] * bright * (1 - warm);
-    tp.data[i] = clamp255((r - 128) * contrast + 128);
-    tp.data[i + 1] = clamp255((g - 128) * contrast + 128);
-    tp.data[i + 2] = clamp255((b - 128) * contrast + 128);
-  }
+  tweakPixels(tp, tp, tweaks, gain);
   tctx.putImageData(tp, 0, 0);
 
   const out = canvas(STUDIO_W, STUDIO_H);
