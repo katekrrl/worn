@@ -294,6 +294,11 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
 
       {editing && (
         <Sheet label="Edit cutout" onClose={() => setEditing(false)}>
+          {originalUrl && (
+            <div style={{ height: 200, marginBottom: 14, background: 'var(--slot)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <img src={originalUrl} alt="The photo being adjusted" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            </div>
+          )}
           <div className="label" style={{ marginBottom: 6 }}>Edit cutout</div>
           <p className="muted" style={{ fontSize: 13, lineHeight: 1.4 }}>
             Adjust the light of this photo. The original is kept, so you can always reset.
@@ -306,6 +311,8 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
               </span>
               <input
                 type="range"
+                className="tweak-range"
+                style={{ ['--p' as string]: `${((pending[key] + 100) / 200) * 100}%` }}
                 min={-100}
                 max={100}
                 step={1}
