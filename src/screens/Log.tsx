@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { get, put, uid, deleteBlobs, thumbId, looksOn, type Look, type Swatch } from '../lib/db';
 import { getLogDraft, setLogDraft, type LogDraft } from '../lib/drafts';
 import { todayKey, nowTime, dayMonth } from '../lib/dates';
@@ -29,8 +29,6 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
   });
   const [busy, setBusy] = useState<string | null>(null);
   const [when, setWhen] = useState(false);
-  const colourInput = useRef<HTMLInputElement>(null);
-  const [editing, setEditing] = useState<number | null>(null);
   const [tagList, setTagList] = useState<string[]>(customTags);
   const [addingTag, setAddingTag] = useState(false);
   const [newTag, setNewTag] = useState('');
@@ -74,15 +72,9 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
     }
   }
 
-  function adjustSwatch(i: number) {
-    setEditing(i);
-    const input = colourInput.current!;
-    input.value = d!.palette[i].hex.toLowerCase();
-    input.click();
-  }
-  function onColour(hex: string) {
-    if (editing == null) return;
-    const palette: Swatch[] = d!.palette.map((s, i) => (i === editing ? { ...s, hex: hex.toUpperCase(), name: colourName(hex) } : s));
+  // Each swatch row holds its own colour input, so tapping the row opens the picker directly (works on iPhone).
+  function setSwatch(i: number, hex: string) {
+    const palette: Swatch[] = d!.palette.map((s, j) => (j === i ? { ...s, hex: hex.toUpperCase(), name: colourName(hex) } : s));
     update({ palette });
   }
 
@@ -162,14 +154,21 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {(d.palette.length ? d.palette : [null, null, null]).map((s, i) =>
               s ? (
-                <button key={i} onClick={() => adjustSwatch(i)} aria-label={`Adjust ${s.name}`} style={{ display: 'grid', gridTemplateColumns: '44px 1fr', gap: 8, alignItems: 'center', textAlign: 'left' }}>
+                <label key={i} style={{ position: 'relative', display: 'grid', gridTemplateColumns: '44px 1fr', gap: 8, alignItems: 'center', textAlign: 'left', cursor: 'pointer' }}>
                   <Strip colors={[s.hex]} height={44} />
                   <span style={{ fontWeight: 400, fontSize: 10.5, lineHeight: 1.4 }}>
                     {s.hex.slice(1)}
                     <br />
                     {s.name.toUpperCase()} · {s.share}%
                   </span>
-                </button>
+                  <input
+                    type="color"
+                    aria-label={`Adjust ${s.name}`}
+                    value={s.hex.toLowerCase()}
+                    onChange={(e) => setSwatch(i, e.target.value)}
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 0, padding: 0 }}
+                  />
+                </label>
               ) : (
                 <span key={i} style={{ height: 44, width: 44, borderRadius: 3, background: 'var(--slot)' }} />
               ),
@@ -178,7 +177,6 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
           <span className="muted" style={{ fontSize: 12, lineHeight: 1.35 }}>
             {d.palette.length ? 'Extracted from the photo. Tap a swatch to adjust.' : 'Colours appear once you add a photo.'}
           </span>
-          <input ref={colourInput} type="color" onChange={(e) => onColour(e.target.value)} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', width: 1, height: 1 }} aria-hidden="true" tabIndex={-1} />
         </div>
       </div>
 

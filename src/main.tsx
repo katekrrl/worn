@@ -24,6 +24,26 @@ if (import.meta.env.MODE === 'preview') {
     seedSample().catch((e) => console.error('sample data', e));
   });
 } else {
-  import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
+  import('virtual:pwa-register').then(({ registerSW }) => {
+    // When a new version takes over, reload once so the phone runs the latest app.
+    let reloaded = false;
+    navigator.serviceWorker?.addEventListener('controllerchange', () => {
+      if (reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    registerSW({
+      immediate: true,
+      onRegisteredSW(_url, reg) {
+        if (!reg) return;
+        // Look for a new version whenever the app comes back to the front, and hourly while it stays open.
+        const check = () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        };
+        document.addEventListener('visibilitychange', check);
+        setInterval(check, 60 * 60 * 1000);
+      },
+    });
+  });
   render();
 }
