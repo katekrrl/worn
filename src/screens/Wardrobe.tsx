@@ -56,11 +56,7 @@ export function Wardrobe() {
       </div>
 
       {items.length === 0 ? (
-        <div className="pad empty">
-          Photograph a piece on any background. It is cut out and presented on the studio tile automatically.
-          <br />
-          <a href="#/add-item" className="label underline" style={{ display: 'inline-block', marginTop: 14 }}>Add your first item +</a>
-        </div>
+        <div className="empty-bottom">Photograph a piece on any background. It is cut out and presented on the studio tile automatically.</div>
       ) : (
         <div className="pad" style={{ marginTop: 6, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '18px 10px' }}>
           {list.map((it) => (
@@ -78,7 +74,7 @@ export function Wardrobe() {
           {list.length === 0 && <div className="empty" style={{ gridColumn: '1 / -1' }}>Nothing here yet.</div>}
         </div>
       )}
-      <TabBar current="wardrobe" />
+      <TabBar current="wardrobe" plusHref="#/add-item" />
     </div>
   );
 }

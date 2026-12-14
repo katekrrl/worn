@@ -137,6 +137,8 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .checker { background-color: #F4F2EE; background-image: linear-gradient(45deg, #E4E0D8 25%, transparent 25%), linear-gradient(-45deg, #E4E0D8 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #E4E0D8 75%), linear-gradient(-45deg, transparent 75%, #E4E0D8 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
 
 .empty { padding-top: 28px; padding-bottom: 28px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+/* Empty wardrobe: the line sits centred just above the + in the tab bar. */
+.empty-bottom { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + 12px); padding: 0 24px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.5; pointer-events: none; }
 /* Empty Today: the line sits just above the + in the tab bar, centred. */
 .empty-today { display: flex; align-items: flex-end; justify-content: center; text-align: center; padding: 0 24px 22px; color: var(--muted); font-size: 14px; line-height: 1.5; min-height: calc(100dvh - 330px - var(--tabbar)); }
 

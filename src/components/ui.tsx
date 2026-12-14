@@ -91,7 +91,7 @@ export function MoodScale({ value }: { value: number }) {
   );
 }
 
-export function TabBar({ current }: { current: 'today' | 'calendar' | 'wardrobe' | 'insights' | null }) {
+export function TabBar({ current, plusHref = '#/log?new=1' }: { current: 'today' | 'calendar' | 'wardrobe' | 'insights' | null; plusHref?: string }) {
   const tab = (key: typeof current, href: string, text: string) => (
     <a href={href} aria-current={current === key ? 'page' : undefined}>
       {text}
@@ -101,7 +101,7 @@ export function TabBar({ current }: { current: 'today' | 'calendar' | 'wardrobe'
     <nav className="tabbar" aria-label="Main">
       {tab('today', '#/today', 'TODAY')}
       {tab('calendar', '#/calendar', 'CALENDAR')}
-      <a href="#/log?new=1" className="plus" aria-label="Log an outfit">
+      <a href={plusHref} className="plus" aria-label={plusHref === '#/log?new=1' ? 'Log an outfit' : 'Add an item'}>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M8 1v14M1 8h14" stroke="#FFFFFF" strokeWidth="1" />
         </svg>
