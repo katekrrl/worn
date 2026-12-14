@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { canvas, toBlob } from '../lib/image';
+import { useLockPage } from './ui';
 
 /** Every look and reference photo is 3:4 (width : height). */
 export const PHOTO_RATIO = 3 / 4;
@@ -55,6 +56,7 @@ export function Crop({ blob, onDone, onCancel }: { blob: Blob; onDone: (cropped:
     return { z: v.z, x: Math.min(0, Math.max(minX, v.x)), y: Math.min(0, Math.max(minY, v.y)) };
   };
 
+  useLockPage();
   // Hide the page underneath, so nothing shows below the crop screen under Safari's toolbar.
   useEffect(() => {
     document.documentElement.classList.add('covered');

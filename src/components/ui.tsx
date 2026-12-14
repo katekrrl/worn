@@ -45,8 +45,8 @@ export function Strip({ colors, height, shares, radius = 3, gap = 0 }: { colors:
 }
 
 /**
- * Slider: a navy ball floating above a thin line. The line dips softly under the ball and a
- * shadow sits beneath it; both deepen while dragging and ease back on release.
+ * Slider: a navy ball floating above a thin line. The line dips softly under the ball;
+ * the dip deepens while dragging and eases back on release.
  * A transparent native range input on top does the work (touch, keyboard, screen readers).
  */
 export function Slider({ value, min, max, step = 1, onChange, label }: {
@@ -91,9 +91,7 @@ export function Slider({ value, min, max, step = 1, onChange, label }: {
       <svg width={w} height={52} aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
         <path d={path} fill="none" stroke="var(--line)" strokeWidth={0.75} />
       </svg>
-      {/* Soft shadow on the line, under the ball */}
-      <span aria-hidden="true" style={{ position: 'absolute', left: x - 16, top: LINE - 3 + dip / 2, width: 32, height: 8, borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(27, 34, 48, 0.32), rgba(27, 34, 48, 0))', opacity: active ? 1 : 0.55, transform: `scaleX(${active ? 1.25 : 1})`, transition: 'opacity 0.25s ease, transform 0.25s ease' }} />
-      <span aria-hidden="true" style={{ position: 'absolute', left: x - R, top: 22 - R, width: 2 * R, height: 2 * R, borderRadius: '50%', background: 'var(--navy)', boxShadow: active ? '0 6px 10px rgba(27, 34, 48, 0.28)' : '0 3px 6px rgba(27, 34, 48, 0.18)', transform: `translateY(${active ? -2 : 0}px)`, transition: 'transform 0.25s ease, box-shadow 0.25s ease' }} />
+      <span aria-hidden="true" style={{ position: 'absolute', left: x - R, top: 22 - R, width: 2 * R, height: 2 * R, borderRadius: '50%', background: 'var(--navy)', transform: `translateY(${active ? -2 : 0}px)`, transition: 'transform 0.25s ease' }} />
       <input
         type="range"
         className="ghost-range"
@@ -228,7 +226,32 @@ export function TabBar({ current, plusHref = '#/log?new=1', onPlus, plusLabel }:
   );
 }
 
+let locks = 0;
+let lockedAt = 0;
+/**
+ * While an overlay (sheet, crop) is open, pin the page where it is. Safari on iPhone shows the
+ * page below fixed layers, under its floating toolbar; a pinned page ends at the screen's bottom,
+ * so only the plain paper background can show there.
+ */
+export function useLockPage() {
+  useEffect(() => {
+    if (locks++ === 0) {
+      lockedAt = window.scrollY;
+      document.body.style.top = `-${lockedAt}px`;
+      document.documentElement.classList.add('locked');
+    }
+    return () => {
+      if (--locks === 0) {
+        document.documentElement.classList.remove('locked');
+        document.body.style.top = '';
+        window.scrollTo(0, lockedAt);
+      }
+    };
+  }, []);
+}
+
 export function Sheet({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
+  useLockPage();
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);

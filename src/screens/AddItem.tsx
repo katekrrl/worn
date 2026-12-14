@@ -192,8 +192,7 @@ export function AddItem({ replaceId, wish = false }: { replaceId?: string | null
           <span className="muted">{count}</span>
         )}
       </header>
-      <h1 className="serif pad title-l" style={{ marginTop: 4 }}>{existing ? <>Your <i>own</i></> : <>New <i>item</i></>}</h1>
-
+      {!existing && <h1 className="serif pad title-l" style={{ marginTop: 4 }}>New <i>item</i></h1>}
 
       <div style={{ position: 'relative', margin: '10px 24px 0' }}>
         <button onClick={choose} aria-label={original ? 'Choose another photo' : 'Add a photo'} className={cut && !shot ? 'checker' : undefined} style={{ display: 'flex', width: '100%', height: 250, alignItems: 'center', justifyContent: 'center', background: shot ? 'var(--tile)' : cut ? undefined : 'var(--slot)', position: 'relative', overflow: 'hidden' }}>
