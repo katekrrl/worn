@@ -14,9 +14,9 @@ export function Today() {
 
   return (
     <div className="screen">
-      <header className="pad" style={{ paddingTop: 38, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span className="nav-text" style={{ padding: '14px 0' }}>WORN</span>
-        <a href="#/references" className="nav-text" style={{ padding: '14px 0' }}>References</a>
+      <header className="page-header">
+        <span>WORN</span>
+        <a href="#/references">References</a>
       </header>
       <section className="pad" style={{ paddingTop: 6, display: 'flex', alignItems: 'last baseline', justifyContent: 'space-between' }}>
         <h1 className="serif" style={{ margin: 0, fontSize: 104, lineHeight: 0.85, letterSpacing: '-0.03em' }}>{dayMonth(key)}</h1>

@@ -45,7 +45,7 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
       setType(it.type);
       setName(it.name);
       setNameEdited(true);
-      setStatus('owned');
+      setStatus(it.status);
       setNotes(it.notes);
       // Load the saved pictures so the photo can be edited (cutout light, colour) and replaced.
       const [o, c, s] = await Promise.all([
@@ -161,7 +161,8 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
       const item: Item = existing
         ? {
             ...existing, type, name: name.trim() || existing.name, notes, colour, colours, photoId, originalId, cutoutId,
-            status: 'owned', ownedSince: existing.ownedSince ?? today,
+            status,
+            ...(status === 'owned' ? { ownedSince: existing.ownedSince ?? today } : { wishedSince: existing.wishedSince ?? today }),
           }
         : {
             id: uid(), type, name: name.trim() || suggestItemName(type, colour.name), status, photoId, originalId, cutoutId,
@@ -183,13 +184,12 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
 
   return (
     <div className="screen no-tabs">
-      <header className="pad topbar nav-text" style={{ paddingTop: 30 }}>
-        <button onClick={() => back('/wardrobe')} style={{ justifySelf: 'start' }}>Cancel</button>
-        <span />
+      <header className="page-header">
+        <button onClick={() => back('/wardrobe')}>Cancel</button>
         {existing ? (
-          <button onClick={choose} className="muted" style={{ justifySelf: 'end' }} aria-label="Replace photo">REPLACE PHOTO</button>
+          <button onClick={choose} className="muted" aria-label="Replace photo">REPLACE PHOTO</button>
         ) : (
-          <span className="muted" style={{ justifySelf: 'end' }}>{count}</span>
+          <span className="muted">{count}</span>
         )}
       </header>
       <h1 className="serif pad title-l" style={{ marginTop: 4 }}>{existing ? <>Your <i>own</i></> : <>New <i>item</i></>}</h1>
@@ -237,7 +237,7 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
           <span className="label">Status</span>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', border: '0.5px solid var(--line)', borderRadius: 6, overflow: 'hidden' }}>
             {(['owned', 'wish'] as const).map((s) => (
-              <button key={s} onClick={() => setStatus(s)} disabled={!!existing} aria-pressed={status === s} style={{ height: 38, background: status === s ? 'var(--navy)' : 'transparent', color: status === s ? 'var(--ground)' : 'var(--ink)', fontWeight: 400, fontSize: 10, letterSpacing: '0.14em' }}>
+              <button key={s} onClick={() => setStatus(s)} aria-pressed={status === s} style={{ height: 38, background: status === s ? 'var(--navy)' : 'transparent', color: status === s ? 'var(--ground)' : 'var(--ink)', fontWeight: 400, fontSize: 10, letterSpacing: '0.14em' }}>
                 {s === 'owned' ? 'OWNED' : 'WISHLIST'}
               </button>
             ))}

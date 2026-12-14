@@ -27,6 +27,19 @@ export const ITEM_TYPES = [
 ] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
+/** Category chips: Wardrobe filters by them, and the Planner tray uses the same list. */
+export const TYPE_GROUPS: { label: string; types: ItemType[] | null }[] = [
+  { label: 'All', types: null },
+  { label: 'Outerwear', types: ['Coat', 'Jacket'] },
+  { label: 'Knit', types: ['Knit'] },
+  { label: 'Tops', types: ['Top'] },
+  { label: 'Bottoms', types: ['Bottoms', 'Skirt'] },
+  { label: 'Dresses', types: ['Dress'] },
+  { label: 'Shoes', types: ['Shoes'] },
+  { label: 'Bags', types: ['Bag'] },
+  { label: 'Accessories', types: ['Accessory'] },
+];
+
 export type Item = {
   id: string;
   type: ItemType;

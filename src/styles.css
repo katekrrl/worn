@@ -65,11 +65,19 @@ img { display: block; }
 .hairline { height: 0.5px; background: var(--hair); }
 .hex-line { display: flex; justify-content: space-between; font-weight: 300; font-size: 8px; line-height: 1.5; letter-spacing: 0.02em; color: var(--faint); white-space: nowrap; }
 
-/* ---------- header rows ---------- */
-.topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 44px; }
-.topbar > :last-child { justify-self: end; }
-.topbar a, .topbar button { padding: 14px 0; }
-.topbar button { font-family: var(--sans); font-weight: 400; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
+/* ---------- page header: the top row of every screen ----------
+   One shape everywhere: same top space, side padding, item box and type.
+   :where() keeps the specificity at zero, so .muted and friends still colour an item. */
+.page-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 30px 24px 0;
+  font-family: var(--sans); font-weight: 400; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+}
+:where(.page-header > a, .page-header > button, .page-header > span) {
+  display: flex; align-items: center; height: 44px; padding: 0;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
+  background: none; border: 0; cursor: pointer;
+}
 .title-xl { margin: 0; font-size: 60px; line-height: 0.9; letter-spacing: -0.02em; }
 .title-l { margin: 0; font-size: 40px; line-height: 1; }
 
@@ -100,6 +108,11 @@ img { display: block; }
 .tabs button { height: 38px; font-weight: 400; font-size: 10.5px; letter-spacing: 0.16em; color: var(--muted); }
 .tabs button[aria-pressed='true'] { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 0.5px; }
 
+/* Wardrobe section tabs: the same row on Wardrobe, Created looks and Palettes. */
+.section-tabs { display: flex; justify-content: space-between; gap: 6px; }
+.section-tabs a, .section-tabs button { height: 38px; padding: 0; display: flex; align-items: center; font-weight: 400; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.section-tabs [aria-pressed='true'], .section-tabs [aria-current='page'] { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 0.5px; }
+
 /* fixed bottom actions on detail screens */
 .actions { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 24px calc(20px + var(--safe-bottom)); background: linear-gradient(to top, rgba(238, 235, 229, 0.92) 70%, rgba(238, 235, 229, 0)); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; max-width: 480px; margin: 0 auto; display: grid; gap: 8px; }
 .actions.two { grid-template-columns: 1fr 1fr; }
@@ -116,7 +129,7 @@ img { display: block; }
 .slot .slot-label { position: absolute; left: 10px; bottom: 10px; font-weight: 400; font-size: 10px; color: var(--muted); letter-spacing: 0.14em; }
 .tile { background: var(--tile); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .tile img { width: 100%; height: 100%; object-fit: contain; }
-.badge { position: absolute; top: 8px; left: 8px; font-weight: 400; font-size: 9.5px; letter-spacing: 0.16em; border: 0.5px solid var(--line); padding: 2px 6px; background: rgba(238, 235, 229, 0.6); }
+.badge { position: absolute; top: 8px; left: 8px; font-weight: 400; font-size: 9.5px; letter-spacing: 0.16em; border: 0.5px solid var(--line); border-radius: 4px; padding: 2px 6px; background: rgba(238, 235, 229, 0.6); }
 .wish img { opacity: 0.55; filter: grayscale(0.4); }
 
 /* ---------- form fields ---------- */
@@ -165,7 +178,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 
 
 /* Top bar buttons and links are always upper case, as in the design. */
-header button, header a, .topbar button, .topbar a { text-transform: uppercase; }
+header button, header a { text-transform: uppercase; }
 
 /* Light sliders in the cutout editor: dark navy thumb; the part past the thumb is a thinner line at half opacity. */
 .tweak-range {

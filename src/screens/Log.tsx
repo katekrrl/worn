@@ -115,9 +115,8 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
   const number = String(idx >= 0 ? idx + 1 : dayLooks.length + 1).padStart(2, '0');
   return (
     <div className="screen no-tabs">
-      <header className="pad topbar nav-text" style={{ paddingTop: 30 }}>
-        <button onClick={cancel} style={{ justifySelf: 'start' }}>Cancel</button>
-        <span />
+      <header className="page-header">
+        <button onClick={cancel}>Cancel</button>
         <button onClick={() => setWhen(true)} className="muted" aria-label="Change date and time">
           {dayMonth(d.date)} — {d.time}
         </button>

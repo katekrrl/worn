@@ -48,8 +48,8 @@ export function Calendar() {
 
   return (
     <div className="screen">
-      <header className="pad nav-text" style={{ paddingTop: 38, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ padding: '14px 0' }}>{month.y}</span>
+      <header className="page-header">
+        <span>{month.y}</span>
         <span className="muted">{loggedCount} LOGGED · {plannedCount} PLANNED</span>
       </header>
       <div className="pad" style={{ paddingTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>

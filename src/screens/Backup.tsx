@@ -52,8 +52,8 @@ export function Backup() {
 
   return (
     <div className="screen no-tabs">
-      <header className="pad nav-text" style={{ paddingTop: 30 }}>
-        <button onClick={() => back('/insights')} style={{ padding: '14px 0' }}>‹ Back</button>
+      <header className="page-header">
+        <button onClick={() => back('/insights')}>‹ Back</button>
       </header>
       <h1 className="serif pad title-l" style={{ marginTop: 4 }}>Backup <i>&amp; restore</i></h1>
       <p className="pad" style={{ fontSize: 15, lineHeight: 1.5, marginTop: 16 }}>

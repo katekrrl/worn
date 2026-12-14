@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { all, get, put, remove, uid, plansOn, type Item, type Plan, type PlanSpot } from '../lib/db';
+import { all, get, put, remove, uid, plansOn, TYPE_GROUPS, type Item, type Plan, type PlanSpot } from '../lib/db';
 import { getPlanDraft, setPlanDraft, type PlanDraft } from '../lib/drafts';
 import { useImage, useLive } from '../lib/hooks';
 import { addDays, dayMonth, fromKey, todayKey, weekdayIndex, WD_SHORT } from '../lib/dates';
@@ -15,7 +15,9 @@ const SPOTS: PlanSpot[] = [
 export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean }) {
   const start = todayKey();
   const [d, setD] = useState<PlanDraft | null>(() => (!fresh && getPlanDraft()) || null);
-  const items = (useLive(() => all('items'), []) ?? []).filter((i) => i.status === 'owned');
+  const allItems = useLive(() => all('items'), []) ?? [];
+  const [source, setSource] = useState<'owned' | 'wish'>('owned');
+  const [cat, setCat] = useState(0);
   const ref = useLive(() => (d?.referenceId ? get('refs', d.referenceId) : Promise.resolve(undefined)), [d?.referenceId]);
   const [existing, setExisting] = useState<Plan | null>(null);
 
@@ -48,7 +50,9 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
   const week = Array.from({ length: 7 }, (_, i) => addDays(d.date < start ? d.date : start, i));
   if (!week.includes(d.date)) week.splice(0, 7, ...Array.from({ length: 7 }, (_, i) => addDays(d.date, i - 3)));
 
-  const onBoard = d.itemIds.map((id) => items.find((i) => i.id === id)).filter(Boolean) as Item[];
+  const onBoard = d.itemIds.map((id) => allItems.find((i) => i.id === id)).filter(Boolean) as Item[];
+  const types = TYPE_GROUPS[cat].types;
+  const tray = allItems.filter((i) => i.status === source && (!types || types.includes(i.type)));
 
   function toggle(it: Item) {
     if (d!.itemIds.includes(it.id)) {
@@ -86,8 +90,8 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
 
   return (
     <div className="screen no-tabs">
-      <header className="pad nav-text" style={{ paddingTop: 30, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button onClick={() => { setPlanDraft(null); back('/wardrobe'); }} style={{ padding: '14px 0' }}>‹ Back</button>
+      <header className="page-header">
+        <button onClick={() => { setPlanDraft(null); back('/wardrobe'); }}>‹ Back</button>
         <span className="muted">{d.itemIds.length} {d.itemIds.length === 1 ? 'ITEM' : 'ITEMS'}</span>
       </header>
       <h1 className="serif pad title-l" style={{ marginTop: 4 }}>Plan <i>a look</i></h1>
@@ -108,14 +112,25 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
         <Strip colors={colours.slice(0, 4)} height={24} />
       </div>
 
-      <div className="pad label" style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between' }}>
-        <span>FROM WARDROBE</span>
+      <div className="pad" style={{ marginTop: 14 }}>
+        <select aria-label="Choose where items come from" value={source} onChange={(e) => setSource(e.target.value as 'owned' | 'wish')}
+          className="label" style={{ appearance: 'none', WebkitAppearance: 'none', background: 'transparent', border: 0, padding: 0, color: 'var(--ink)', cursor: 'pointer' }}>
+          <option value="owned">FROM WARDROBE ▾</option>
+          <option value="wish">FROM WISHLIST ▾</option>
+        </select>
       </div>
-      {items.length === 0 ? (
-        <div className="pad empty" style={{ paddingTop: 10 }}>No owned items yet. <a className="underline" href="#/add-item">Add one</a>.</div>
+      <div className="pad" style={{ marginTop: 10, display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'none', paddingRight: 24 }}>
+        {TYPE_GROUPS.map((g, i) => (
+          <button key={g.label} className="chip" aria-pressed={cat === i} onClick={() => setCat(i)} style={{ flex: 'none' }}>{g.label}</button>
+        ))}
+      </div>
+      {tray.length === 0 ? (
+        <div className="pad empty" style={{ paddingTop: 10 }}>
+          {source === 'owned' ? 'No owned items here yet.' : 'Nothing on the wishlist here.'} <a className="underline" href="#/add-item">Add one</a>.
+        </div>
       ) : (
         <div style={{ margin: '8px 0 0', padding: '0 24px', display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none' }}>
-          {items.map((it) => (
+          {tray.map((it) => (
             <TrayTile key={it.id} item={it} on={d.itemIds.includes(it.id)} onClick={() => toggle(it)} />
           ))}
         </div>

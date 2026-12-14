@@ -1,19 +1,7 @@
 import { useState } from 'react';
-import { all, type ItemType } from '../lib/db';
+import { all, TYPE_GROUPS as GROUPS } from '../lib/db';
 import { useLive } from '../lib/hooks';
 import { ItemTile, TabBar } from '../components/ui';
-
-const GROUPS: { label: string; types: ItemType[] | null }[] = [
-  { label: 'All', types: null },
-  { label: 'Outerwear', types: ['Coat', 'Jacket'] },
-  { label: 'Knit', types: ['Knit'] },
-  { label: 'Tops', types: ['Top'] },
-  { label: 'Bottoms', types: ['Bottoms', 'Skirt'] },
-  { label: 'Dresses', types: ['Dress'] },
-  { label: 'Shoes', types: ['Shoes'] },
-  { label: 'Bags', types: ['Bag'] },
-  { label: 'Accessories', types: ['Accessory'] },
-];
 
 export function Wardrobe() {
   const [status, setStatus] = useState<'all' | 'owned' | 'wish'>('all');
@@ -32,24 +20,24 @@ export function Wardrobe() {
     .filter((i) => !types || types.includes(i.type))
     .reverse();
 
-  const owned = items.filter((i) => i.status === 'owned').length;
-
   return (
     <div className="screen">
-      <header className="pad nav-text" style={{ paddingTop: 30, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <a href="#/planner?new=1" style={{ padding: '14px 0' }}>Plan a look</a>
-        <a href="#/add-item" style={{ padding: '14px 0' }}>+ Add item</a>
+      <header className="page-header">
+        <a href="#/planner?new=1">Plan a look</a>
+        <a href="#/add-item">+ Add item</a>
       </header>
       <h1 className="serif pad title-xl" style={{ marginTop: 4 }}>Wardrobe</h1>
 
-      <div className="pad tabs" style={{ marginTop: 16 }}>
-        <button aria-pressed={status === 'all'} onClick={() => setStatus('all')}>ALL {items.length}</button>
-        <button aria-pressed={status === 'owned'} onClick={() => setStatus('owned')}>OWNED {owned}</button>
-        <button aria-pressed={status === 'wish'} onClick={() => setStatus('wish')}>WISHLIST {items.length - owned}</button>
-      </div>
-      <div style={{ marginLeft: 24, display: 'flex', gap: 18, overflowX: 'auto', whiteSpace: 'nowrap', fontSize: 13, scrollbarWidth: 'none', paddingRight: 24 }}>
+      <nav className="pad section-tabs" style={{ marginTop: 16 }} aria-label="Wardrobe sections">
+        <button aria-pressed={status === 'all'} onClick={() => setStatus('all')}>ALL</button>
+        <button aria-pressed={status === 'owned'} onClick={() => setStatus('owned')}>OWNED</button>
+        <button aria-pressed={status === 'wish'} onClick={() => setStatus('wish')}>WISHLIST</button>
+        <a href="#/looks">CREATED LOOKS</a>
+        <a href="#/references">PALETTES</a>
+      </nav>
+      <div style={{ margin: '12px 0 0 24px', display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'none', paddingRight: 24 }}>
         {GROUPS.map((g, i) => (
-          <button key={g.label} onClick={() => setGroup(i)} aria-pressed={group === i} style={{ height: 40, color: group === i ? 'var(--ink)' : 'var(--muted)', flex: 'none' }}>
+          <button key={g.label} onClick={() => setGroup(i)} aria-pressed={group === i} className="chip" style={{ flex: 'none' }}>
             {g.label}
           </button>
         ))}

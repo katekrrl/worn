@@ -9,6 +9,7 @@ import { Log } from './screens/Log';
 import { Outfit } from './screens/Outfit';
 import { Insights } from './screens/Insights';
 import { Wardrobe } from './screens/Wardrobe';
+import { CreatedLooks } from './screens/CreatedLooks';
 import { AddItem } from './screens/AddItem';
 import { ItemScreen } from './screens/Item';
 import { Planner } from './screens/Planner';
@@ -39,6 +40,7 @@ export function App() {
     case 'look': screen = <Outfit key={id} id={id} />; break;
     case 'insights': screen = <Insights />; break;
     case 'wardrobe': screen = <Wardrobe />; break;
+    case 'looks': screen = <CreatedLooks />; break;
     case 'add-item': screen = <AddItem replaceId={q.get('replace')} />; break;
     case 'item': screen = <ItemScreen key={id} id={id} />; break;
     case 'planner': screen = <Planner date={q.get('date')} fresh={q.has('new') || q.has('date')} />; break;
