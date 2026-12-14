@@ -4,7 +4,7 @@ import { getPlanDraft, setPlanDraft, type PlanDraft } from '../lib/drafts';
 import { useImage, useLive } from '../lib/hooks';
 import { addDays, dayMonth, fromKey, todayKey, weekdayIndex, WD_SHORT } from '../lib/dates';
 import { back, go } from '../lib/router';
-import { Strip, toast, ask } from '../components/ui';
+import { Icon, Strip, toast, ask } from '../components/ui';
 
 const SPOTS: PlanSpot[] = [
   { x: 0.03, y: 0.04, w: 0.42 }, { x: 0.5, y: 0.02, w: 0.38 }, { x: 0.55, y: 0.38, w: 0.34 },
@@ -169,7 +169,6 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
           <option value="owned">FROM WARDROBE ▾</option>
           <option value="wish">FROM WISHLIST ▾</option>
         </select>
-        <button className="label muted" onClick={saveForFun} style={{ padding: '10px 0' }}>Save for fun</button>
       </div>
       <div className="pad chip-row" style={{ marginTop: 8 }}>
         {TYPE_GROUPS.map((g, i) => (
@@ -187,6 +186,23 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
           ))}
         </div>
       )}
+      {/* Reference: a palette or look this outfit draws from (same section as on Log). */}
+      <section className="pad" style={{ marginTop: 22, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <span className="label">Reference</span>
+          <span className="muted" style={{ fontSize: 13 }}>{ref ? ref.name : 'Optional. Palette or look you drew from.'}</span>
+        </div>
+        {ref ? (
+          <a href="#/references?pick=plan" aria-label={`Reference: ${ref.name}`} style={{ height: 44, display: 'flex', alignItems: 'center' }}>
+            <span style={{ width: 60, display: 'block' }}><Strip colors={ref.colors.slice(0, 3)} height={34} /></span>
+          </a>
+        ) : (
+          <a href="#/references?pick=plan" aria-label="Choose a reference" style={{ width: 44, height: 44, marginRight: -14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="next" />
+          </a>
+        )}
+      </section>
+
       {(d.editingId || existing) && (
         <div className="pad" style={{ marginTop: 10 }}>
           <button className="btn-text muted" onClick={clearPlan}>{d.forFun ? 'Delete outfit' : 'Remove plan'}</button>
@@ -194,9 +210,7 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
       )}
 
       <div className="actions two">
-        <a href="#/references?pick=plan" className="btn btn-outline">
-          {ref ? <span style={{ width: 44 }}><Strip colors={ref.colors.slice(0, 3)} height={14} /></span> : '+ Reference'}
-        </a>
+        <button className="btn btn-outline" onClick={saveForFun}>Save for fun</button>
         <button className="btn btn-primary" onClick={save}>Plan for {dayMonth(d.date)}</button>
       </div>
     </div>
