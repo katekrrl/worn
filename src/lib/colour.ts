@@ -243,6 +243,28 @@ export function imagePalette(px: Pixels, n = 4): Swatch[] {
   return toSwatches(mergeClose(kmeans(pts, pts.map(() => 1), 8), 10).filter((c) => c.weight > 0.02), n);
 }
 
+/**
+ * Main colours of a cut-out item, most common first (only fully opaque pixels count).
+ * Colours that are nearly the same are merged, so one colour is not listed twice.
+ */
+export function itemColours(px: Pixels, n = 4): { hex: string; name: string }[] {
+  const { width: w, height: h, data } = px;
+  const step = Math.max(1, Math.round(Math.sqrt((w * h) / 6000)));
+  const pts: Lab[] = [];
+  for (let y = 0; y < h; y += step) {
+    for (let x = 0; x < w; x += step) {
+      const i = (y * w + x) * 4;
+      if (data[i + 3] < 220) continue;
+      pts.push(rgbToLab([data[i], data[i + 1], data[i + 2]]));
+    }
+  }
+  const clusters = mergeClose(kmeans(pts, pts.map(() => 1), 6), 10).filter((c) => c.weight > 0.04);
+  return clusters.slice(0, n).map((c) => {
+    const hex = rgbToHex(labToRgb(c.lab));
+    return { hex, name: colourName(hex) };
+  });
+}
+
 /** Dominant colour of a cut-out item (only fully opaque pixels count). */
 export function itemColour(px: Pixels): { hex: string; name: string } {
   const { width: w, height: h, data } = px;

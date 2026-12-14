@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { get, getBlob, put, uid, putBlob, deleteBlobs, thumbId, ITEM_TYPES, type Item, type ItemType } from '../lib/db';
-import { pickImages, resize, storePhoto } from '../lib/image';
+import { get, getBlob, put, uid, putBlob, deleteBlobs, thumbId, ITEM_TYPES, coloursOf, type Item, type ItemType } from '../lib/db';
+import { pickImages, pixelsOf, resize, storePhoto } from '../lib/image';
 import { cutout, studio, NO_TWEAKS, type Tweaks } from '../lib/studio';
-import { colourName } from '../lib/colour';
+import { colourName, deltaE, hexToRgb, itemColours, rgbToLab } from '../lib/colour';
 import { suggestItemName } from '../lib/suggest';
 import { todayKey } from '../lib/dates';
 import { back, go } from '../lib/router';
 import { useBlobUrl } from '../lib/hooks';
-import { Busy, Icon, Sheet, Strip, toast } from '../components/ui';
+import { Busy, Icon, Sheet, toast } from '../components/ui';
 
 const TWEAK_CONTROLS: { key: keyof Tweaks; label: string }[] = [
   { key: 'brightness', label: 'Brightness' },
@@ -24,7 +24,8 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
   const [original, setOriginal] = useState<Blob | null>(null);
   const [cut, setCut] = useState<Blob | null>(null);
   const [shot, setShot] = useState<Blob | null>(null);
-  const [colour, setColour] = useState<{ hex: string; name: string } | null>(null);
+  const [colours, setColours] = useState<{ hex: string; name: string }[]>([]);
+  const colour = colours[0] ?? null;
   const [colourEdited, setColourEdited] = useState(false);
   const [tweaks, setTweaks] = useState<Tweaks>(NO_TWEAKS);
   const [editing, setEditing] = useState(false);
@@ -55,7 +56,7 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
       if (o) setOriginal(o);
       if (c) setCut(c);
       if (s) setShot(s);
-      setColour(it.colour);
+      setColours(coloursOf(it));
     });
   }, [replaceId]);
 
@@ -67,13 +68,24 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
   const cutUrl = useBlobUrl(cut);
   const shotUrl = useBlobUrl(shot);
 
+  /** The studio's main colour first, then other clearly different colours found in the cutout (up to 4). */
+  async function detect(main: { hex: string; name: string }, picture: Blob): Promise<{ hex: string; name: string }[]> {
+    try {
+      const mainLab = rgbToLab(hexToRgb(main.hex));
+      const others = itemColours(await pixelsOf(picture), 6).filter((c) => deltaE(rgbToLab(hexToRgb(c.hex)), mainLab) > 12);
+      return [main, ...others].slice(0, 4);
+    } catch {
+      return [main];
+    }
+  }
+
   async function choose() {
     const [file] = await pickImages();
     if (!file) return;
     // A new photo starts from scratch, so nothing from an earlier attempt can be saved with it.
     setCut(null);
     setShot(null);
-    setColour(null);
+    setColours([]);
     setColourEdited(false);
     setTweaks(NO_TWEAKS);
     setBusy({ label: 'Opening photo' });
@@ -86,7 +98,7 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
       setBusy({ label: 'Matching light and presentation' });
       const s = await studio(photo, c);
       setShot(s.image);
-      setColour(s.colour);
+      setColours(await detect(s.colour, s.image));
     } catch (e) {
       console.error(e);
       toast('The cutout did not work for this photo. Check the connection (first use downloads the model) and try again.');
@@ -104,7 +116,7 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
       setShot(s.image);
       setTweaks(t);
       // A colour picked by hand stays; otherwise the detected colour follows the new light.
-      if (!colourEdited) setColour(s.colour);
+      if (!colourEdited) setColours(await detect(s.colour, s.image));
     } catch (e) {
       console.error(e);
       toast('Could not update the picture. Try again.');
@@ -123,9 +135,19 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
     restyle(pending);
   }
 
-  function pickColour(hex: string) {
+  function pickColour(i: number, hex: string) {
     setColourEdited(true);
-    setColour({ hex: hex.toUpperCase(), name: colourName(hex) });
+    setColours((cs) => cs.map((c, j) => (j === i ? { hex: hex.toUpperCase(), name: colourName(hex) } : c)));
+  }
+
+  function addColour() {
+    setColourEdited(true);
+    setColours((cs) => (cs.length < 4 ? [...cs, { hex: '#9A9488', name: colourName('#9A9488') }] : cs));
+  }
+
+  function removeColour(i: number) {
+    setColourEdited(true);
+    setColours((cs) => cs.filter((_, j) => j !== i));
   }
 
   async function save() {
@@ -138,12 +160,12 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
       const today = todayKey();
       const item: Item = existing
         ? {
-            ...existing, type, name: name.trim() || existing.name, notes, colour, photoId, originalId, cutoutId,
+            ...existing, type, name: name.trim() || existing.name, notes, colour, colours, photoId, originalId, cutoutId,
             status: 'owned', ownedSince: existing.ownedSince ?? today,
           }
         : {
             id: uid(), type, name: name.trim() || suggestItemName(type, colour.name), status, photoId, originalId, cutoutId,
-            colour, notes, createdAt: Date.now(),
+            colour, colours, notes, createdAt: Date.now(),
             ...(status === 'owned' ? { ownedSince: today } : { wishedSince: today }),
           };
       await put('items', item);
@@ -228,19 +250,41 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
         <input type="text" value={notes} placeholder="Paste a shop link or add a note" onChange={(e) => setNotes(e.target.value)} style={{ textTransform: 'none', letterSpacing: 0 }} />
       </label>
 
-      {colour && (
-        <div className="pad" style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 10, fontWeight: 400, fontSize: 10, letterSpacing: '0.14em', color: 'var(--muted)' }}>
-          <label style={{ position: 'relative', width: 22, height: 22, display: 'block', cursor: 'pointer' }}>
-            <Strip colors={[colour.hex]} height={22} />
-            <input
-              type="color"
-              aria-label="Change detected colour"
-              value={colour.hex.toLowerCase()}
-              onChange={(e) => pickColour(e.target.value)}
-              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
-            />
-          </label>
-          DETECTED COLOUR · {colour.hex.slice(1)} {colour.name.toUpperCase()}
+      {colours.length > 0 && (
+        <div className="pad" style={{ marginTop: 14 }}>
+          <div className="label">DETECTED COLOURS</div>
+          <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            {colours.map((c, i) => (
+              <span key={i} style={{ position: 'relative', width: 34, height: 34, borderRadius: 4, background: c.hex, overflow: 'hidden', flex: 'none' }}>
+                <input
+                  type="color"
+                  aria-label={`Change colour ${i + 1}`}
+                  value={c.hex.toLowerCase()}
+                  onChange={(e) => pickColour(i, e.target.value)}
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
+                />
+              </span>
+            ))}
+            {colours.length < 4 && (
+              <button onClick={addColour} aria-label="Add more colours" style={{ height: 34, padding: '0 4px', color: 'var(--faint)', fontWeight: 400, fontSize: 9.5, letterSpacing: '0.14em' }}>
+                + ADD MORE COLOURS
+              </button>
+            )}
+          </div>
+          {colours.length > 1 && (
+            <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 12, fontWeight: 400, fontSize: 10, letterSpacing: '0.14em', color: 'var(--muted)' }}>
+              {colours.map((c, i) => (
+                <button key={i} onClick={() => removeColour(i)} disabled={i === 0} aria-label={`Remove colour ${i + 1}`} style={{ fontSize: 10, letterSpacing: '0.14em', color: i === 0 ? 'var(--faint)' : 'var(--muted)', textDecoration: i === 0 ? 'none' : 'underline' }}>
+                  {c.hex.slice(1)} {c.name.toUpperCase()}{i === 0 ? '' : ' ×'}
+                </button>
+              ))}
+            </div>
+          )}
+          {colours.length === 1 && (
+            <div style={{ marginTop: 8, fontWeight: 400, fontSize: 10, letterSpacing: '0.14em', color: 'var(--muted)' }}>
+              {colour!.hex.slice(1)} {colour!.name.toUpperCase()}
+            </div>
+          )}
         </div>
       )}
 

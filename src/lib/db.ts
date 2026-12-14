@@ -38,7 +38,10 @@ export type Item = {
   cutoutId?: string;
   /** The photo as uploaded. */
   originalId: string;
+  /** Main colour: the first of `colours`. */
   colour: { hex: string; name: string };
+  /** All colours of the item, most important first (up to 4). Missing on older items: use `itemColours`. */
+  colours?: { hex: string; name: string }[];
   notes: string;
   createdAt: number;
   /** YYYY-MM-DD */
@@ -46,6 +49,11 @@ export type Item = {
   /** YYYY-MM-DD */
   wishedSince?: string;
 };
+
+/** All colours of an item; older items only have the single `colour`. */
+export function coloursOf(item: Item): { hex: string; name: string }[] {
+  return item.colours?.length ? item.colours : [item.colour];
+}
 
 export type Reference = {
   id: string;

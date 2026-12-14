@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { all, get, put, deleteItem, plansOn } from '../lib/db';
+import { all, get, put, deleteItem, plansOn, coloursOf } from '../lib/db';
 import { useLive } from '../lib/hooks';
 import { fullDate, todayKey } from '../lib/dates';
 import { deltaE, hexToRgb, rgbToLab } from '../lib/colour';
@@ -85,8 +85,8 @@ export function ItemScreen({ id }: { id: string }) {
 
       <dl style={{ margin: '14px 24px 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 16px', borderTop: '0.5px solid var(--line)', paddingTop: 10 }}>
         <Def label="COLOUR">
-          <span style={{ width: 14, display: 'inline-block' }}><Strip colors={[item.colour.hex]} height={14} radius={2} /></span>
-          {item.colour.hex.slice(1)} {item.colour.name}
+          <span style={{ width: 40, display: 'inline-block' }}><Strip colors={coloursOf(item).map((c) => c.hex)} height={14} radius={2} /></span>
+          {coloursOf(item).map((c) => c.hex.slice(1)).join(' · ')}
         </Def>
         <Def label={owned ? 'OWNED SINCE' : 'WISHED SINCE'}>{fullDate((owned ? item.ownedSince : item.wishedSince) ?? todayKey())}</Def>
         <Def label="FITS PALETTES">{fits.length ? fits.slice(0, 2).join(', ') : '—'}</Def>
