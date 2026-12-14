@@ -123,7 +123,7 @@ export function References({ pick }: { pick?: string | null }) {
         </>
       )}
 
-      {pick && (
+      {pick && palettes.length > 0 && (
         <div className="actions">
           <button className="btn btn-primary" onClick={attach}>
             {sel ? `Attach “${selName}” to ${target}` : `No reference for this ${target.toLowerCase()}`}
