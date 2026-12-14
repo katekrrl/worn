@@ -33,7 +33,6 @@ export function Palettes() {
     <div className="screen">
       <header className="page-header">
         <a href="#/wardrobe">‹ Wardrobe</a>
-        <button onClick={add}>+ Add new palette</button>
       </header>
       <h1 className="serif pad title-xl" style={{ marginTop: 4 }}>Palettes</h1>
 
