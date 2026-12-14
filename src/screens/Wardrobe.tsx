@@ -26,7 +26,6 @@ export function Wardrobe({ initial }: { initial?: string | null }) {
     <div className="screen">
       <header className="page-header">
         <a href="#/planner?new=1">Design a look</a>
-        <a href="#/add-item">+ Add item</a>
       </header>
       <h1 className="serif pad title-xl" style={{ marginTop: 4 }}>Wardrobe</h1>
 
@@ -64,7 +63,7 @@ export function Wardrobe({ initial }: { initial?: string | null }) {
           {list.length === 0 && <div className="empty" style={{ gridColumn: '1 / -1' }}>Nothing here yet.</div>}
         </div>
       )}
-      <TabBar current="wardrobe" plusHref="#/add-item" />
+      <TabBar current="wardrobe" plusHref={status === 'wish' ? '#/add-item?s=wish' : '#/add-item'} />
     </div>
   );
 }

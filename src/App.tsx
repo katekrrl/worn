@@ -42,7 +42,7 @@ export function App() {
     case 'insights': screen = <Insights />; break;
     case 'wardrobe': screen = <Wardrobe key={q.get('s') ?? ''} initial={q.get('s')} />; break;
     case 'looks': screen = <CreatedLooks />; break;
-    case 'add-item': screen = <AddItem replaceId={q.get('replace')} />; break;
+    case 'add-item': screen = <AddItem replaceId={q.get('replace')} wish={q.get('s') === 'wish'} />; break;
     case 'item': screen = <ItemScreen key={id} id={id} />; break;
     case 'planner': screen = <Planner date={q.get('date')} planId={q.get('id')} fresh={q.has('new') || q.has('date') || q.has('id')} />; break;
     case 'palettes': screen = <Palettes />; break;

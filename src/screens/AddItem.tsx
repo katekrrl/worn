@@ -19,7 +19,7 @@ const TWEAK_CONTROLS: { key: keyof Tweaks; label: string }[] = [
  * Add an item, or replace the photo of an existing one (`replaceId`):
  * photo → background removed → studio presentation.
  */
-export function AddItem({ replaceId }: { replaceId?: string | null }) {
+export function AddItem({ replaceId, wish = false }: { replaceId?: string | null; wish?: boolean }) {
   const [existing, setExisting] = useState<Item | null>(null);
   const [original, setOriginal] = useState<Blob | null>(null);
   const [cut, setCut] = useState<Blob | null>(null);
@@ -33,7 +33,7 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
   const [type, setType] = useState<ItemType>('Coat');
   const [name, setName] = useState('');
   const [nameEdited, setNameEdited] = useState(false);
-  const [status, setStatus] = useState<'owned' | 'wish'>('owned');
+  const [status, setStatus] = useState<'owned' | 'wish'>(wish ? 'wish' : 'owned');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState<{ label: string; progress?: number } | null>(null);
 
