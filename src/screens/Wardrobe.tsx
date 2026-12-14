@@ -37,7 +37,7 @@ export function Wardrobe({ initial }: { initial?: string | null }) {
         <a href="#/looks">CREATED OUTFITS</a>
         <a href="#/palettes">PALETTES</a>
       </nav>
-      <div style={{ margin: '12px 0 0 24px', display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'none', paddingRight: 24 }}>
+      <div className="chip-row" style={{ margin: '10px 0 0 24px', paddingRight: 24 }}>
         {GROUPS.map((g, i) => (
           <button key={g.label} onClick={() => setGroup(i)} aria-pressed={group === i} className="chip" style={{ flex: 'none' }}>
             {g.label}

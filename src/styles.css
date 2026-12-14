@@ -95,6 +95,11 @@ img { display: block; }
 .btn-text { font-weight: 400; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; padding: 12px 0; }
 .chip { height: 36px; padding: 0 12px; border: 0.5px solid var(--navy-line); border-radius: 18px; font-size: 13px; }
 .chip[aria-pressed='true'] { background: var(--navy); color: var(--ground); border-color: var(--navy); }
+/* Scrolling row of chips: a sideways-scrolling box clips what touches its edges,
+   so the row keeps 2px above and below for the chips' hairline borders. */
+.chip-row { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding-top: 2px; padding-bottom: 2px; }
+.chip-row::-webkit-scrollbar { display: none; }
+.chip-row > .chip { flex: none; }
 .scale-btn { height: 44px; border: 0.5px solid var(--navy-line); border-radius: 6px; font-family: var(--serif); font-weight: 300; font-variant-numeric: lining-nums; font-size: 16px; color: var(--navy); }
 .scale-btn[aria-pressed='true'] { background: var(--navy); color: var(--ground); border-color: var(--navy); }
 

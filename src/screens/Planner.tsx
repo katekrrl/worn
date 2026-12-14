@@ -171,7 +171,7 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
         </select>
         <button className="label muted" onClick={saveForFun} style={{ padding: '10px 0' }}>Save for fun</button>
       </div>
-      <div className="pad" style={{ marginTop: 10, display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'none', paddingRight: 24 }}>
+      <div className="pad chip-row" style={{ marginTop: 8 }}>
         {TYPE_GROUPS.map((g, i) => (
           <button key={g.label} className="chip" aria-pressed={cat === i} onClick={() => setCat(i)} style={{ flex: 'none' }}>{g.label}</button>
         ))}
