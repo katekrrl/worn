@@ -25,7 +25,7 @@ export function Wardrobe({ initial }: { initial?: string | null }) {
   return (
     <div className="screen">
       <header className="page-header">
-        <a href="#/planner?new=1">Plan a look</a>
+        <a href="#/planner?new=1">Design a look</a>
         <a href="#/add-item">+ Add item</a>
       </header>
       <h1 className="serif pad title-xl" style={{ marginTop: 4 }}>Wardrobe</h1>

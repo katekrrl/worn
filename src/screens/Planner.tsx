@@ -145,7 +145,7 @@ export function Planner({ date, planId, fresh }: { date?: string | null; planId?
         <button onClick={() => { setPlanDraft(null); back('/wardrobe'); }}>‹ Wardrobe</button>
         <span className="muted">{d.itemIds.length} {d.itemIds.length === 1 ? 'ITEM' : 'ITEMS'}</span>
       </header>
-      <h1 className="serif pad title-l" style={{ marginTop: 16 }}>Plan <i>a look</i></h1>
+      <h1 className="serif pad title-l" style={{ marginTop: 16 }}>Design <i>a look</i></h1>
 
       <div className="pad seg-row" style={{ marginTop: 12, gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
         {week.map((day) => (
