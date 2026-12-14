@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { all, get, put, deleteItem, plansOn, coloursOf } from '../lib/db';
 import { useLive } from '../lib/hooks';
-import { fullDate, todayKey } from '../lib/dates';
-import { deltaE, hexToRgb, rgbToLab } from '../lib/colour';
+import { todayKey } from '../lib/dates';
 import { pairsWith } from '../lib/suggest';
 import { setPlanDraft } from '../lib/drafts';
 import { back, go } from '../lib/router';
@@ -13,7 +12,7 @@ export function ItemScreen({ id }: { id: string }) {
   const item = useLive(() => get('items', id).then((i) => i ?? null), [id]);
   const items = useLive(() => all('items'), []) ?? [];
   const looks = useLive(() => all('looks'), []) ?? [];
-  const refs = useLive(() => all('refs'), []) ?? [];
+  const plans = useLive(() => all('plans'), []) ?? [];
   const [renaming, setRenaming] = useState(false);
 
   if (item === undefined) return <div className="screen" />;
@@ -21,10 +20,9 @@ export function ItemScreen({ id }: { id: string }) {
 
   const sorted = [...items].sort((a, b) => a.createdAt - b.createdAt);
   const n = sorted.findIndex((i) => i.id === item.id) + 1;
-  const wornCount = looks.filter((l) => l.itemIds.includes(item.id)).length;
+  // Uses: logged looks and created outfits that include this piece.
+  const used = looks.filter((l) => l.itemIds.includes(item.id)).length + plans.filter((p) => p.itemIds.includes(item.id)).length;
   const pairs = pairsWith(item.id, looks).map((pid) => items.find((i) => i.id === pid)).filter(Boolean) as typeof items;
-  const lab = rgbToLab(hexToRgb(item.colour.hex));
-  const fits = refs.filter((r) => r.colors.some((c) => deltaE(rgbToLab(hexToRgb(c)), lab) < 14)).map((r) => r.name);
   const owned = item.status === 'owned';
   const isLink = /^https?:\/\//i.test(item.notes.trim());
   const [first, ...rest] = item.name.split(',');
@@ -84,13 +82,15 @@ export function ItemScreen({ id }: { id: string }) {
       </button>
 
       <dl style={{ margin: '14px 24px 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 16px', borderTop: '0.5px solid var(--line)', paddingTop: 10 }}>
-        <Def label="COLOUR">
-          <span style={{ width: 40, display: 'inline-block' }}><Strip colors={coloursOf(item).map((c) => c.hex)} height={14} radius={2} /></span>
-          {coloursOf(item).map((c) => c.hex.slice(1)).join(' · ')}
-        </Def>
-        <Def label={owned ? 'OWNED SINCE' : 'WISHED SINCE'}>{fullDate((owned ? item.ownedSince : item.wishedSince) ?? todayKey())}</Def>
-        <Def label="FITS PALETTES">{fits.length ? fits.slice(0, 2).join(', ') : '—'}</Def>
-        <Def label="WORN">{owned ? (wornCount ? `${wornCount}×` : 'Not yet') : '—'}</Def>
+        <div style={{ gridColumn: '1 / -1' }}>
+          <dt className="meta" style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span>{coloursOf(item).length > 1 ? 'COLOURS' : 'COLOUR'}</span>
+            <span>USED {used}×</span>
+          </dt>
+          <dd style={{ margin: '8px 0 0' }}>
+            <Strip colors={coloursOf(item).map((c) => c.hex)} height={44} gap={3} radius={4} />
+          </dd>
+        </div>
         {item.notes && (
           <div style={{ gridColumn: '1 / -1' }}>
             <dt className="meta">{isLink ? 'LINK' : 'NOTES'}</dt>
@@ -121,15 +121,6 @@ export function ItemScreen({ id }: { id: string }) {
       </div>
 
       {renaming && <RenameSheet name={item.name} notes={item.notes} onSave={rename} onClose={() => setRenaming(false)} />}
-    </div>
-  );
-}
-
-function Def({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="meta">{label}</dt>
-      <dd style={{ margin: '3px 0 0', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>{children}</dd>
     </div>
   );
 }
