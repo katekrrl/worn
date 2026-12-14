@@ -150,7 +150,10 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
           {photoUrl ? <img src={photoUrl} alt="" /> : <span className="slot-label">ADD PHOTO</span>}
         </button>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-          <span className="label muted" style={{ fontSize: 10 }}>MAIN PALETTE · TAP TO ADJUST</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+            <span className="label muted" style={{ fontSize: 10 }}>MAIN PALETTE</span>
+            <span className="label" style={{ fontSize: 10, color: 'var(--faint)', whiteSpace: 'nowrap' }}>EDIT</span>
+          </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {(d.palette.length ? d.palette : [null, null, null]).map((s, i) =>
               s ? (
