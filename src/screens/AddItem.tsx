@@ -9,8 +9,6 @@ import { back, go } from '../lib/router';
 import { useBlobUrl } from '../lib/hooks';
 import { Busy, Icon, Sheet, Strip, toast } from '../components/ui';
 
-type Step = 1 | 2 | 3;
-
 const TWEAK_CONTROLS: { key: keyof Tweaks; label: string }[] = [
   { key: 'brightness', label: 'Brightness' },
   { key: 'warmth', label: 'Warmth' },
@@ -31,7 +29,6 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
   const [tweaks, setTweaks] = useState<Tweaks>(NO_TWEAKS);
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState<Tweaks>(NO_TWEAKS);
-  const [step, setStep] = useState<Step>(1);
   const [type, setType] = useState<ItemType>('Coat');
   const [name, setName] = useState('');
   const [nameEdited, setNameEdited] = useState(false);
@@ -73,7 +70,6 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
     try {
       const photo = await resize(file, 1600);
       setOriginal(photo);
-      setStep(1);
       setBusy({ label: 'Removing background', progress: 0 });
       const c = await cutout(photo, (label, progress) => setBusy({ label, progress }));
       setCut(c);
@@ -81,7 +77,6 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
       const s = await studio(photo, c);
       setShot(s.image);
       setColour(s.colour);
-      setStep(3);
     } catch (e) {
       console.error(e);
       toast('The cutout did not work for this photo. Check the connection (first use downloads the model) and try again.');
@@ -100,7 +95,6 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
       setTweaks(t);
       // A colour picked by hand stays; otherwise the detected colour follows the new light.
       if (!colourEdited) setColour(s.colour);
-      setStep(3);
     } catch (e) {
       console.error(e);
       toast('Could not update the picture. Try again.');
@@ -151,32 +145,26 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
     }
   }
 
-  const stepUrl = step === 1 ? originalUrl : step === 2 ? cutUrl : shotUrl;
+  // Show the finished studio picture, else the cutout, else the original photo.
+  const stepUrl = shotUrl ?? cutUrl ?? originalUrl;
   const count = existing ? 'REPLACE PHOTO' : 'NEW ITEM';
 
   return (
     <div className="screen no-tabs">
       <header className="pad topbar nav-text" style={{ paddingTop: 30 }}>
         <button onClick={() => back('/wardrobe')} style={{ justifySelf: 'start' }}>Cancel</button>
-        <span className="muted">{count}</span>
         <span />
+        <span className="muted">{count}</span>
       </header>
       <h1 className="serif pad title-l" style={{ marginTop: 4 }}>{existing ? <>Your <i>own</i></> : <>New <i>item</i></>}</h1>
 
-      <div className="pad" style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', fontWeight: 400, fontSize: 10, letterSpacing: '0.14em' }}>
-        {([[1, '01 ORIGINAL'], [2, '02 CUTOUT'], [3, '03 STUDIO']] as [Step, string][]).map(([n, label]) => (
-          <button key={n} onClick={() => setStep(n)} disabled={!original} aria-pressed={step === n} style={{ height: 36, textAlign: 'left', color: step === n ? 'var(--ink)' : 'var(--muted)' }} className={step === n ? 'underline' : undefined}>
-            {label}
-          </button>
-        ))}
-      </div>
 
       <div style={{ position: 'relative', margin: '10px 24px 0' }}>
-        <button onClick={choose} aria-label={original ? 'Choose another photo' : 'Add a photo'} className={step === 2 && cut ? 'checker' : undefined} style={{ display: 'flex', width: '100%', height: 250, alignItems: 'center', justifyContent: 'center', background: step === 3 && shot ? 'var(--tile)' : step === 2 && cut ? undefined : 'var(--slot)', position: 'relative', overflow: 'hidden' }}>
+        <button onClick={choose} aria-label={original ? 'Choose another photo' : 'Add a photo'} className={cut && !shot ? 'checker' : undefined} style={{ display: 'flex', width: '100%', height: 250, alignItems: 'center', justifyContent: 'center', background: shot ? 'var(--tile)' : cut ? undefined : 'var(--slot)', position: 'relative', overflow: 'hidden' }}>
           {stepUrl ? (
-            <img src={stepUrl} alt="" style={{ width: '100%', height: '100%', objectFit: step === 1 ? 'cover' : 'contain' }} />
+            <img src={stepUrl} alt="" style={{ width: '100%', height: '100%', objectFit: shot || cut ? 'contain' : 'cover' }} />
           ) : (
-            <span className="slot-label">TAP TO PHOTOGRAPH OR CHOOSE</span>
+            <span style={{ fontFamily: 'var(--sans)', fontWeight: 400, fontSize: 10, letterSpacing: '0.14em', color: 'var(--muted)' }}>TAP TO PHOTOGRAPH OR CHOOSE</span>
           )}
         </button>
         {!original && (
