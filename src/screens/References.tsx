@@ -6,12 +6,17 @@ import { pickImages, pixelsOf, resize, storePhoto } from '../lib/image';
 import { imagePalette } from '../lib/colour';
 import { back } from '../lib/router';
 import { Busy, Photo, Sheet, Strip, toast, ask } from '../components/ui';
+import { useCrop } from '../components/Crop';
 
 /**
  * Pick images and save each as a reference with its extracted palette.
  * Returns the new reference when exactly one was added (so it can be named at once).
  */
-export async function uploadReferences(refs: Reference[], setBusy: (on: boolean) => void): Promise<Reference | null> {
+export async function uploadReferences(
+  refs: Reference[],
+  setBusy: (on: boolean) => void,
+  crop?: (photo: Blob) => Promise<Blob | null>,
+): Promise<Reference | null> {
   const files = await pickImages({ multiple: true });
   if (!files.length) return null;
   let last: Reference | null = null;
@@ -20,7 +25,15 @@ export async function uploadReferences(refs: Reference[], setBusy: (on: boolean)
     // Next free number, so several uploads in one go get distinct names.
     let no = Math.max(0, ...refs.map((r) => Number(r.name.match(/^Reference (\d+)$/)?.[1] ?? 0))) + 1;
     for (const file of files) {
-      const img = await resize(file, 1600);
+      let img = await resize(file, files.length === 1 && crop ? 2400 : 1600);
+      // One photo: crop it to 3:4 first (several at once are kept whole and shown cropped).
+      if (files.length === 1 && crop) {
+        setBusy(false);
+        const cropped = await crop(img);
+        if (!cropped) return null;
+        setBusy(true);
+        img = cropped;
+      }
       const colors = imagePalette(await pixelsOf(img), 4).map((s) => s.hex);
       const photoId = await storePhoto(img);
       last = { id: uid(), name: `Reference ${no++}`, colors, photoId, createdAt: Date.now() };
@@ -47,13 +60,14 @@ export function References({ pick }: { pick?: string | null }) {
   const [sel, setSel] = useState<string | undefined>(current);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Reference | null>(null);
+  const [crop, cropper] = useCrop();
 
   const used = (id: string) => looks.filter((l) => l.referenceId === id).length + plans.filter((p) => p.referenceId === id).length;
   const palettes = refs;
   const withImages = refs.filter((r) => r.photoId);
 
   async function upload() {
-    const last = await uploadReferences(refs, setBusy);
+    const last = await uploadReferences(refs, setBusy, crop);
     if (last) setEditing(last);
   }
 
@@ -139,6 +153,7 @@ export function References({ pick }: { pick?: string | null }) {
       )}
 
       {editing && <EditReference reference={editing} onClose={() => setEditing(null)} />}
+      {cropper}
       {busy && <Busy label="Extracting palette" />}
     </div>
   );

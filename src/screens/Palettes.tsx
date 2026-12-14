@@ -3,6 +3,7 @@ import { all, type Reference } from '../lib/db';
 import { useLive } from '../lib/hooks';
 import { Busy, Mosaic, TabBar } from '../components/ui';
 import { EditReference, uploadReferences } from './References';
+import { useCrop } from '../components/Crop';
 
 /** Every saved palette, ready to be used as a reference when planning or logging. Same tab row as Wardrobe. */
 export function Palettes() {
@@ -11,12 +12,13 @@ export function Palettes() {
   const plans = useLive(() => all('plans'), []) ?? [];
   const [editing, setEditing] = useState<Reference | null>(null);
   const [busy, setBusy] = useState(false);
+  const [crop, cropper] = useCrop();
 
   const used = (id: string) => looks.filter((l) => l.referenceId === id).length + plans.filter((p) => p.referenceId === id).length;
   const [first, ...rest] = refs;
 
   async function add() {
-    const last = await uploadReferences(refs, setBusy);
+    const last = await uploadReferences(refs, setBusy, crop);
     if (last) setEditing(last);
   }
 
@@ -68,6 +70,7 @@ export function Palettes() {
       )}
 
       {editing && <EditReference reference={editing} onClose={() => setEditing(null)} />}
+      {cropper}
       {busy && <Busy label="Extracting palette" />}
       <TabBar current="wardrobe" />
     </div>

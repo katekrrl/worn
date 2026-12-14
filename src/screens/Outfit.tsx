@@ -38,7 +38,7 @@ export function Outfit({ id }: { id: string }) {
 
   return (
     <div className="screen no-tabs" style={{ paddingTop: 0, paddingBottom: 'calc(40px + var(--safe-bottom))' }}>
-      <button onClick={() => setZoom(true)} aria-label="View photo" className="slot" style={{ display: 'block', width: 'calc(100% - 8px)', aspectRatio: '1', margin: 4 }}>
+      <button onClick={() => setZoom(true)} aria-label="View photo" className="slot" style={{ display: 'block', width: 'calc(100% - 8px)', aspectRatio: '3 / 4', margin: 4 }}>
         {photo && <img src={photo} alt={look.title} />}
       </button>
       <button onClick={() => back()} aria-label="Back" style={{ position: 'absolute', left: 16, top: 'calc(var(--safe-top) + 32px)', width: 44, height: 44, borderRadius: '50%', background: 'var(--ground)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

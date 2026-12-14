@@ -9,6 +9,7 @@ import { customTags, addCustomTag } from '../lib/tags';
 import { go, back } from '../lib/router';
 import { useBlobUrl, useImage, useLive } from '../lib/hooks';
 import { Busy, Icon, Mosaic, Sheet, Strip, toast } from '../components/ui';
+import { Crop } from '../components/Crop';
 
 /** A look's palette holds up to five colours. */
 const MAX_COLOURS = 5;
@@ -44,6 +45,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
   const [addingTag, setAddingTag] = useState(false);
   const [newTag, setNewTag] = useState('');
   const [editing, setEditing] = useState(false);
+  const [cropping, setCropping] = useState<Blob | null>(null);
 
   useEffect(() => {
     if (!d && editId) get('looks', editId).then((l) => l && setD(fromLook(l)));
@@ -69,12 +71,24 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
     return next;
   });
 
+  // Pick a photo, then crop it to 3:4 before its colours are read.
   async function choosePhoto() {
     const [file] = await pickImages();
     if (!file) return;
+    setBusy('Opening photo');
+    try {
+      setCropping(await resize(file, 2400));
+    } catch {
+      toast('That photo could not be opened. Try another one.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function useCropped(photo: Blob) {
+    setCropping(null);
     setBusy('Reading colours');
     try {
-      const photo = await resize(file, 1600);
       const palette = outfitPalette(await pixelsOf(photo));
       update({ photo, palette });
     } catch {
@@ -321,6 +335,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
           <button className="btn btn-primary" style={{ width: '100%', marginTop: 22 }} onClick={() => setWhen(false)}>Done</button>
         </Sheet>
       )}
+      {cropping && <Crop blob={cropping} onDone={useCropped} onCancel={() => setCropping(null)} />}
       {busy && <Busy label={busy} />}
     </div>
   );
