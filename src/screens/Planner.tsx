@@ -86,7 +86,7 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
 
   return (
     <div className="screen no-tabs">
-      <header className="pad nav-text" style={{ paddingTop: 42, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header className="pad nav-text" style={{ paddingTop: 30, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <button onClick={() => { setPlanDraft(null); back('/wardrobe'); }} style={{ padding: '14px 0' }}>‹ Back</button>
         <span className="muted">{d.itemIds.length} {d.itemIds.length === 1 ? 'ITEM' : 'ITEMS'}</span>
       </header>

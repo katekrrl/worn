@@ -1,6 +1,6 @@
 import { looksOn, all, type Look } from '../lib/db';
 import { useLive } from '../lib/hooks';
-import { todayKey, fromKey, WEEKDAYS, weekdayIndex, dayOfYear, dayMonth, addDays } from '../lib/dates';
+import { todayKey, fromKey, WEEKDAYS, weekdayIndex, dayMonth, addDays } from '../lib/dates';
 import { HexLine, MoodScale, Photo, RatingBar, TabBar, swatchStrip } from '../components/ui';
 import { MOOD_WORDS, signed } from '../lib/suggest';
 
@@ -14,18 +14,14 @@ export function Today() {
 
   return (
     <div className="screen">
-      <header className="pad" style={{ paddingTop: 50, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header className="pad" style={{ paddingTop: 38, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span className="nav-text" style={{ padding: '14px 0' }}>WORN</span>
         <a href="#/references" className="nav-text" style={{ padding: '14px 0' }}>References</a>
       </header>
-      <section className="pad" style={{ paddingTop: 6, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      <section className="pad" style={{ paddingTop: 6, display: 'flex', alignItems: 'last baseline', justifyContent: 'space-between' }}>
         <h1 className="serif" style={{ margin: 0, fontSize: 104, lineHeight: 0.85, letterSpacing: '-0.03em' }}>{dayMonth(key)}</h1>
         <div className="label" style={{ textAlign: 'right', fontSize: 11, lineHeight: 1.7 }}>
-          {WEEKDAYS[weekdayIndex(date)]}
-          <br />
-          DAY {dayOfYear(date)}
-          <br />
-          {looks.length} {looks.length === 1 ? 'LOOK' : 'LOOKS'}
+          {WEEKDAYS[weekdayIndex(date)]} · {looks.length} {looks.length === 1 ? 'LOOK' : 'LOOKS'}
         </div>
       </section>
       <div className="rule" style={{ margin: '12px 24px 0' }} />
@@ -35,13 +31,7 @@ export function Today() {
       ))}
 
       {looks.length === 0 && (
-        <div className="pad empty">
-          Nothing logged today yet.
-          <br />
-          <a href="#/log?new=1" className="label underline" style={{ display: 'inline-block', marginTop: 14 }}>
-            Log today’s look +
-          </a>
-        </div>
+        <div className="empty-today">Nothing logged today yet.</div>
       )}
 
       {(todayPlan || tomorrowPlan) && (

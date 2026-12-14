@@ -41,7 +41,7 @@ export function Outfit({ id }: { id: string }) {
       <button onClick={() => setZoom(true)} aria-label="View photo" className="slot" style={{ display: 'block', width: 'calc(100% - 8px)', aspectRatio: '1', margin: 4 }}>
         {photo && <img src={photo} alt={look.title} />}
       </button>
-      <button onClick={() => back()} aria-label="Back" style={{ position: 'absolute', left: 16, top: 'calc(var(--safe-top) + 44px)', width: 44, height: 44, borderRadius: '50%', background: 'var(--ground)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <button onClick={() => back()} aria-label="Back" style={{ position: 'absolute', left: 16, top: 'calc(var(--safe-top) + 32px)', width: 44, height: 44, borderRadius: '50%', background: 'var(--ground)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="back" />
       </button>
 

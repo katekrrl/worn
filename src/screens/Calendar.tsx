@@ -48,7 +48,7 @@ export function Calendar() {
 
   return (
     <div className="screen">
-      <header className="pad nav-text" style={{ paddingTop: 50, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header className="pad nav-text" style={{ paddingTop: 38, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ padding: '14px 0' }}>{month.y}</span>
         <span className="muted">{loggedCount} LOGGED · {plannedCount} PLANNED</span>
       </header>
@@ -108,7 +108,7 @@ export function Calendar() {
             {main ? main.title + (selLooks.length > 1 ? ` · ${selLooks.length} looks` : '') : selPlan ? 'Planned look from your wardrobe' : sel >= today ? 'Plan a look for this day' : 'Nothing logged'}
           </span>
           <span className="label">
-            {main ? `LOOK ${main.rating}/5 · MOOD ${signed(main.mood)}` : selPlan ? `${selPlan.itemIds.length} ITEMS${selPlan.referenceId ? ' · 1 REFERENCE' : ''}` : sel === today ? 'TAP + TO LOG A LOOK' : ''}
+            {main ? `LOOK ${main.rating}/5 · MOOD ${signed(main.mood)}` : selPlan ? `${selPlan.itemIds.length} ITEMS${selPlan.referenceId ? ' · 1 REFERENCE' : ''}` : sel === today ? 'TAP TO LOG A LOOK' : ''}
           </span>
         </span>
         <span style={{ display: 'block' }}>

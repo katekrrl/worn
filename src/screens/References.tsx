@@ -68,7 +68,7 @@ export function References({ pick }: { pick?: string | null }) {
 
   return (
     <div className={'screen ' + (pick ? 'no-tabs' : '')} style={pick ? undefined : { paddingBottom: 'calc(40px + var(--safe-bottom))' }}>
-      <header className="pad nav-text" style={{ paddingTop: 42, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header className="pad nav-text" style={{ paddingTop: 30, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <button onClick={() => back('/today')} style={{ padding: '14px 0' }}>‹ {pick ? 'Back' : 'Today'}</button>
         <button onClick={upload} style={{ padding: '14px 0' }}>+ Upload</button>
       </header>

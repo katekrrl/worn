@@ -3,7 +3,7 @@ import type { Swatch } from '../lib/db';
 import { useImage } from '../lib/hooks';
 import { luminance } from '../lib/colour';
 
-export function Icon({ name, size = 14, stroke = '#22201D' }: { name: 'back' | 'next' | 'plus' | 'close' | 'up' | 'down'; size?: number; stroke?: string }) {
+export function Icon({ name, size = 14, stroke = '#22201D' }: { name: 'back' | 'next' | 'plus' | 'close' | 'up' | 'down' | 'edit'; size?: number; stroke?: string }) {
   const d = {
     back: 'M9 2L4 7l5 5',
     next: 'M5 2l5 5-5 5',
@@ -11,6 +11,7 @@ export function Icon({ name, size = 14, stroke = '#22201D' }: { name: 'back' | '
     close: 'M2 2l10 10M12 2L2 12',
     up: 'M2 9l5-5 5 5',
     down: 'M2 5l5 5 5-5',
+    edit: 'M9.5 2.5l2 2L5.2 10.8 2.5 11.5l.7-2.7z',
   }[name];
   return (
     <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">

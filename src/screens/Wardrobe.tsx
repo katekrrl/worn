@@ -36,7 +36,7 @@ export function Wardrobe() {
 
   return (
     <div className="screen">
-      <header className="pad nav-text" style={{ paddingTop: 42, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header className="pad nav-text" style={{ paddingTop: 30, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <a href="#/planner?new=1" style={{ padding: '14px 0' }}>Plan a look</a>
         <a href="#/add-item" style={{ padding: '14px 0' }}>+ Add item</a>
       </header>

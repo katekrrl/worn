@@ -65,7 +65,7 @@ export function ItemScreen({ id }: { id: string }) {
 
   return (
     <div className="screen no-tabs">
-      <header className="pad nav-text" style={{ paddingTop: 42, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header className="pad nav-text" style={{ paddingTop: 30, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <button onClick={() => back('/wardrobe')} style={{ padding: '14px 0' }}>‹ Wardrobe</button>
         <span className="muted">{String(n).padStart(2, '0')} / {items.length}</span>
       </header>

@@ -5,6 +5,7 @@ import { todayKey, nowTime, dayMonth } from '../lib/dates';
 import { pickImages, pixelsOf, resize, storePhoto } from '../lib/image';
 import { outfitPalette, colourName } from '../lib/colour';
 import { suggestTitle, STATE_TAGS, signed } from '../lib/suggest';
+import { customTags, addCustomTag } from '../lib/tags';
 import { go, back } from '../lib/router';
 import { useBlobUrl, useImage, useLive } from '../lib/hooks';
 import { Busy, Icon, Sheet, Strip, toast } from '../components/ui';
@@ -30,6 +31,9 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
   const [when, setWhen] = useState(false);
   const colourInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<number | null>(null);
+  const [tagList, setTagList] = useState<string[]>(customTags);
+  const [addingTag, setAddingTag] = useState(false);
+  const [newTag, setNewTag] = useState('');
 
   useEffect(() => {
     if (!d && editId) get('looks', editId).then((l) => l && setD(fromLook(l)));
@@ -119,12 +123,12 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
   const number = String(idx >= 0 ? idx + 1 : dayLooks.length + 1).padStart(2, '0');
   return (
     <div className="screen no-tabs">
-      <header className="pad topbar nav-text" style={{ paddingTop: 42 }}>
+      <header className="pad topbar nav-text" style={{ paddingTop: 30 }}>
         <button onClick={cancel} style={{ justifySelf: 'start' }}>Cancel</button>
+        <span />
         <button onClick={() => setWhen(true)} className="muted" aria-label="Change date and time">
           {dayMonth(d.date)} — {d.time}
         </button>
-        <button onClick={save} className="underline" style={{ textUnderlineOffset: 4 }}>Save</button>
       </header>
       <h1 className="serif pad title-l" style={{ marginTop: 6 }}>
         Look <i>{number}</i>
@@ -154,7 +158,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
           {photoUrl ? <img src={photoUrl} alt="" /> : <span className="slot-label">ADD PHOTO</span>}
         </button>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-          <span className="label muted" style={{ fontSize: 10 }}>AUTO PALETTE</span>
+          <span className="label muted" style={{ fontSize: 10 }}>MAIN PALETTE</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {(d.palette.length ? d.palette : [null, null, null]).map((s, i) =>
               s ? (
@@ -206,11 +210,38 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
       <section className="pad" style={{ marginTop: 24 }}>
         <div className="label">03 — State of mind</div>
         <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {STATE_TAGS.map((t) => (
+          {[...STATE_TAGS, ...tagList].map((t) => (
             <button key={t} className="chip" aria-pressed={d.tags.includes(t)} onClick={() => setD({ ...d, tags: d.tags.includes(t) ? d.tags.filter((x) => x !== t) : [...d.tags, t] })}>
               {t}
             </button>
           ))}
+          {addingTag ? (
+            <input
+              autoFocus
+              type="text"
+              aria-label="New state of mind"
+              value={newTag}
+              placeholder="Add your own"
+              onChange={(e) => setNewTag(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  const next = addCustomTag(newTag);
+                  setTagList(next);
+                  const t = newTag.trim();
+                  if (t) setD((cur) => cur && { ...cur, tags: cur.tags.includes(t) ? cur.tags : [...cur.tags, t] });
+                  setNewTag('');
+                  setAddingTag(false);
+                }
+                if (e.key === 'Escape') { setNewTag(''); setAddingTag(false); }
+              }}
+              onBlur={() => { setNewTag(''); setAddingTag(false); }}
+              style={{ height: 36, width: 130, padding: '0 12px', borderRadius: 18, border: '0.5px solid var(--line)', background: 'transparent', fontSize: 13, textTransform: 'none', letterSpacing: 0 }}
+            />
+          ) : (
+            <button className="chip" aria-label="Add a state of mind" style={{ borderStyle: 'dashed' }} onClick={() => setAddingTag(true)}>
+              + Add
+            </button>
+          )}
         </div>
       </section>
 
@@ -229,6 +260,10 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
           </a>
         )}
       </section>
+
+      <div className="actions">
+        <button onClick={save} className="btn btn-primary">Save</button>
+      </div>
 
       {when && (
         <Sheet label="Date and time" onClose={() => setWhen(false)}>

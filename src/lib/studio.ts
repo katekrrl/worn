@@ -17,6 +17,10 @@ export const STUDIO_H = 1200;
 
 export type Progress = (label: string, fraction: number) => void;
 
+/** Manual adjustments from the Edit cutout sheet, each from -100 to 100; 0 keeps the detected look. */
+export type Tweaks = { brightness: number; warmth: number; contrast: number };
+export const NO_TWEAKS: Tweaks = { brightness: 0, warmth: 0, contrast: 0 };
+
 /** Remove the background. Returns a PNG with transparency, same size as the input. */
 export async function cutout(blob: Blob, onProgress?: Progress): Promise<Blob> {
   if (import.meta.env.MODE === 'preview') {
@@ -100,7 +104,11 @@ function readPixels(c: HTMLCanvasElement): ImageData {
  * Build the studio image from the original photo and its cutout.
  * Returns a transparent PNG at 1000×1200 and the garment's dominant colour.
  */
-export async function studio(originalBlob: Blob, cutoutBlob: Blob): Promise<{ image: Blob; colour: { hex: string; name: string } }> {
+export async function studio(
+  originalBlob: Blob,
+  cutoutBlob: Blob,
+  tweaks: Tweaks = NO_TWEAKS,
+): Promise<{ image: Blob; colour: { hex: string; name: string } }> {
   const cutImg = await decode(cutoutBlob);
   const cut = drawScaled(cutImg, 1600);
   const cutPx = readPixels(cut);
@@ -117,10 +125,18 @@ export async function studio(originalBlob: Blob, cutoutBlob: Blob): Promise<{ im
   const tctx = trimmed.getContext('2d', { willReadFrequently: true })!;
   tctx.drawImage(cut, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
   const tp = tctx.getImageData(0, 0, box.w, box.h);
+  // Manual tweaks from the Edit cutout sheet, applied on top of the automatic light correction.
+  const bright = 2 ** (tweaks.brightness / 100);
+  const warm = (tweaks.warmth / 100) * 0.12;
+  const contrast = 1 + (tweaks.contrast / 100) * 0.6;
+  const clamp255 = (v: number) => Math.max(0, Math.min(255, v));
   for (let i = 0; i < tp.data.length; i += 4) {
-    tp.data[i] = Math.min(255, tp.data[i] * gain[0]);
-    tp.data[i + 1] = Math.min(255, tp.data[i + 1] * gain[1]);
-    tp.data[i + 2] = Math.min(255, tp.data[i + 2] * gain[2]);
+    const r = tp.data[i] * gain[0] * bright * (1 + warm);
+    const g = tp.data[i + 1] * gain[1] * bright;
+    const b = tp.data[i + 2] * gain[2] * bright * (1 - warm);
+    tp.data[i] = clamp255((r - 128) * contrast + 128);
+    tp.data[i + 1] = clamp255((g - 128) * contrast + 128);
+    tp.data[i + 2] = clamp255((b - 128) * contrast + 128);
   }
   tctx.putImageData(tp, 0, 0);
 
