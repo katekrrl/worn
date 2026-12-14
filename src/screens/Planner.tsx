@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState } from 'react';
+import { all, get, put, remove, uid, plansOn, type Item, type Plan, type PlanSpot } from '../lib/db';
+import { getPlanDraft, setPlanDraft, type PlanDraft } from '../lib/drafts';
+import { useImage, useLive } from '../lib/hooks';
+import { addDays, dayMonth, fromKey, todayKey, weekdayIndex, WD_SHORT } from '../lib/dates';
+import { back, go } from '../lib/router';
+import { Strip, toast } from '../components/ui';
+
+const SPOTS: PlanSpot[] = [
+  { x: 0.03, y: 0.04, w: 0.42 }, { x: 0.5, y: 0.02, w: 0.38 }, { x: 0.55, y: 0.38, w: 0.34 },
+  { x: 0.12, y: 0.56, w: 0.32 }, { x: 0.33, y: 0.3, w: 0.3 }, { x: 0.68, y: 0.66, w: 0.26 },
+  { x: 0.02, y: 0.36, w: 0.26 }, { x: 0.42, y: 0.66, w: 0.26 },
+];
+
+export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean }) {
+  const start = todayKey();
+  const [d, setD] = useState<PlanDraft | null>(() => (!fresh && getPlanDraft()) || null);
+  const items = (useLive(() => all('items'), []) ?? []).filter((i) => i.status === 'owned');
+  const ref = useLive(() => (d?.referenceId ? get('refs', d.referenceId) : Promise.resolve(undefined)), [d?.referenceId]);
+  const [existing, setExisting] = useState<Plan | null>(null);
+
+  // Load the plan for a day, or start an empty one.
+  async function loadDay(day: string, carry?: PlanDraft) {
+    const [plan] = await plansOn(day);
+    setExisting(plan ?? null);
+    if (plan) setD({ editingId: plan.id, date: day, itemIds: plan.itemIds, layout: plan.layout, referenceId: plan.referenceId });
+    else setD(carry ? { ...carry, editingId: undefined, date: day } : { date: day, itemIds: [], layout: {} });
+  }
+
+  useEffect(() => {
+    if (d) {
+      plansOn(d.date).then(([p]) => setExisting(p ?? null));
+      return;
+    }
+    loadDay(date || start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (d) setPlanDraft(d);
+  }, [d]);
+  // Drop one-off URL flags so returning from References resumes this draft.
+  useEffect(() => {
+    if (fresh) go('/planner', { replace: true });
+  }, [fresh]);
+
+  if (!d) return <div className="screen" />;
+
+  const week = Array.from({ length: 7 }, (_, i) => addDays(d.date < start ? d.date : start, i));
+  if (!week.includes(d.date)) week.splice(0, 7, ...Array.from({ length: 7 }, (_, i) => addDays(d.date, i - 3)));
+
+  const onBoard = d.itemIds.map((id) => items.find((i) => i.id === id)).filter(Boolean) as Item[];
+
+  function toggle(it: Item) {
+    if (d!.itemIds.includes(it.id)) {
+      const layout = { ...d!.layout };
+      delete layout[it.id];
+      setD({ ...d!, itemIds: d!.itemIds.filter((x) => x !== it.id), layout });
+    } else {
+      const used = Object.values(d!.layout);
+      const spot = SPOTS.find((s) => !used.some((u) => Math.abs(u.x - s.x) < 0.05 && Math.abs(u.y - s.y) < 0.05)) ?? SPOTS[d!.itemIds.length % SPOTS.length];
+      setD({ ...d!, itemIds: [...d!.itemIds, it.id], layout: { ...d!.layout, [it.id]: spot } });
+    }
+  }
+
+  async function save() {
+    if (!d!.itemIds.length) return toast('Add a few pieces from your wardrobe first.');
+    const plan: Plan = {
+      id: existing?.id ?? uid(), date: d!.date, itemIds: d!.itemIds, layout: d!.layout,
+      referenceId: d!.referenceId, createdAt: existing?.createdAt ?? Date.now(),
+    };
+    await put('plans', plan);
+    setPlanDraft(null);
+    toast(`Planned for ${dayMonth(d!.date)}`);
+    go('/calendar');
+  }
+
+  async function clearPlan() {
+    if (!existing || !confirm('Remove the plan for this day?')) return;
+    await remove('plans', existing.id);
+    setPlanDraft(null);
+    setExisting(null);
+    setD({ date: d!.date, itemIds: [], layout: {} });
+  }
+
+  const colours = [...new Set(onBoard.map((i) => i.colour.hex))];
+
+  return (
+    <div className="screen no-tabs">
+      <header className="pad nav-text" style={{ paddingTop: 42, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <button onClick={() => { setPlanDraft(null); back('/wardrobe'); }} style={{ padding: '14px 0' }}>‹ Back</button>
+        <span className="muted">{d.itemIds.length} {d.itemIds.length === 1 ? 'ITEM' : 'ITEMS'}</span>
+      </header>
+      <h1 className="serif pad title-l" style={{ marginTop: 4 }}>Plan <i>a look</i></h1>
+
+      <div className="pad seg-row" style={{ marginTop: 12, gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+        {week.map((day) => (
+          <button key={day} className="seg" aria-pressed={d.date === day} onClick={() => loadDay(day, d)} style={{ height: 44, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, fontSize: 9, letterSpacing: '0.1em', color: d.date === day ? undefined : 'var(--ink)' }}>
+            <span>{WD_SHORT[weekdayIndex(fromKey(day))]}</span>
+            <span style={{ fontSize: 12 }}>{day.slice(8)}</span>
+          </button>
+        ))}
+      </div>
+
+      <Board items={onBoard} layout={d.layout} onMove={(id, spot) => setD((cur) => ({ ...cur!, layout: { ...cur!.layout, [id]: spot } }))} />
+
+      <div className="pad" style={{ marginTop: 10, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, alignItems: 'center' }}>
+        <span className="label" style={{ fontSize: 10 }}>PALETTE</span>
+        <Strip colors={colours.slice(0, 4)} height={24} />
+      </div>
+
+      <div className="pad label" style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between' }}>
+        <span>FROM WARDROBE</span>
+        <span className="muted">TAP TO ADD</span>
+      </div>
+      {items.length === 0 ? (
+        <div className="pad empty" style={{ paddingTop: 10 }}>No owned items yet. <a className="underline" href="#/add-item">Add one</a>.</div>
+      ) : (
+        <div style={{ margin: '8px 0 0', padding: '0 24px', display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none' }}>
+          {items.map((it) => (
+            <TrayTile key={it.id} item={it} on={d.itemIds.includes(it.id)} onClick={() => toggle(it)} />
+          ))}
+        </div>
+      )}
+      {existing && (
+        <div className="pad" style={{ marginTop: 10 }}>
+          <button className="btn-text muted" onClick={clearPlan}>Remove plan</button>
+        </div>
+      )}
+
+      <div className="actions two">
+        <a href="#/references?pick=plan" className="btn btn-outline">
+          {ref ? <span style={{ width: 44 }}><Strip colors={ref.colors.slice(0, 3)} height={14} /></span> : '+ Reference'}
+        </a>
+        <button className="btn btn-primary" onClick={save}>Plan for {dayMonth(d.date)}</button>
+      </div>
+    </div>
+  );
+}
+
+function TrayTile({ item, on, onClick }: { item: Item; on: boolean; onClick: () => void }) {
+  const url = useImage(item.photoId, true);
+  return (
+    <button onClick={onClick} aria-pressed={on} aria-label={item.name} style={{ width: 52, height: 64, flex: 'none', background: 'var(--tile)', borderRadius: 6, opacity: on ? 1 : 0.4, overflow: 'hidden' }}>
+      {url && <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />}
+    </button>
+  );
+}
+
+/** Mood-board of the planned pieces. Drag a piece to arrange it. */
+function Board({ items, layout, onMove }: { items: Item[]; layout: Record<string, PlanSpot>; onMove: (id: string, spot: PlanSpot) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={box} className="tile" style={{ margin: '12px 24px 0', height: 316, display: 'block', touchAction: 'none' }}>
+      {items.map((it, i) => (
+        <BoardPiece key={it.id} item={it} z={i} spot={layout[it.id] ?? SPOTS[i % SPOTS.length]} box={box} onMove={(s) => onMove(it.id, s)} />
+      ))}
+      <span className="meta" style={{ position: 'absolute', left: 10, bottom: 8 }}>{items.length ? 'DRAG TO ARRANGE' : 'ADD PIECES BELOW'}</span>
+    </div>
+  );
+}
+
+function BoardPiece({ item, spot, box, onMove, z }: { item: Item; spot: PlanSpot; box: React.RefObject<HTMLDivElement | null>; onMove: (s: PlanSpot) => void; z: number }) {
+  const url = useImage(item.photoId, true);
+  const start = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+  const [lift, setLift] = useState(false);
+  return (
+    <img
+      src={url ?? undefined}
+      alt={item.name}
+      draggable={false}
+      onPointerDown={(e) => {
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        start.current = { px: e.clientX, py: e.clientY, x: spot.x, y: spot.y };
+        setLift(true);
+      }}
+      onPointerMove={(e) => {
+        const s = start.current;
+        const r = box.current?.getBoundingClientRect();
+        if (!s || !r) return;
+        const x = Math.min(1 - spot.w * 0.6, Math.max(-spot.w * 0.4, s.x + (e.clientX - s.px) / r.width));
+        const y = Math.min(0.85, Math.max(-0.1, s.y + (e.clientY - s.py) / r.height));
+        onMove({ ...spot, x, y });
+      }}
+      onPointerUp={() => {
+        start.current = null;
+        setLift(false);
+      }}
+      style={{ position: 'absolute', left: `${spot.x * 100}%`, top: `${spot.y * 100}%`, width: `${spot.w * 100}%`, aspectRatio: '1000 / 1200', objectFit: 'contain', zIndex: lift ? 50 : z, cursor: 'grab', visibility: url ? 'visible' : 'hidden', userSelect: 'none', WebkitUserSelect: 'none' }}
+    />
+  );
+}

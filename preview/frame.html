@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worn preview</title>
+<meta name="claude:search" content="A working preview of Worn, a personal outfit diary phone app, shown in a phone frame. Log looks with a photo, rating and mood, see automatic colour palettes, a calendar and colour insights, add clothing items that are cut out onto studio tiles, and plan outfits. Minimal editorial style on an ivory, grainy ground with thin serif and sans type. Comes filled with sample looks and items.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Jost:wght@300;400&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#E4E0D8,#1F1D1A);--ink:light-dark(#22201D,#EEEBE5);--muted:light-dark(#67635C,#ABA69D);--edge:light-dark(#CFC9BE,#3A3632)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.55 Jost,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:56px;padding:24px}
+aside{justify-self:end;max-width:300px}
+h1{font:300 52px/1.05 'Cormorant Garamond',Georgia,serif;margin:0 0 18px}
+h1 i{font-style:italic}
+p{margin:0 0 12px;color:var(--muted)}
+ul{margin:0;padding:0;list-style:none;color:var(--muted)}
+li{padding:8px 0;border-top:0.5px solid var(--edge)}
+li b{font-weight:400;color:var(--ink)}
+.slot{width:calc(410px * var(--s,1));height:calc(864px * var(--s,1));position:relative}
+.phone{position:absolute;top:0;left:0;width:410px;height:864px;transform:scale(var(--s,1));transform-origin:0 0;border-radius:52px;padding:10px;background:#1B1A18;box-shadow:0 30px 60px -30px rgba(0,0,0,.45)}
+iframe{display:block;width:100%;height:100%;border:0;border-radius:43px;background:#EEEBE5}
+.note{grid-column:3;justify-self:start;max-width:240px;font-size:14px;color:var(--muted)}
+@media(max-width:900px){
+  body{display:block;padding:0}
+  aside,.note{display:none}
+  .slot{width:100%;height:100dvh}
+  .phone{position:static;transform:none;width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:none}
+  iframe{border-radius:0}
+}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Your wardrobe, <i>refined.</i></h1>
+  <p>A working preview of the app, filled with sample looks and clothes.</p>
+  <ul>
+    <li><b>Today</b>: tap a look, or + to log one with your own photo</li>
+    <li><b>Calendar</b>: the month as colour</li>
+    <li><b>Insights</b>: most frequent and rarest colours</li>
+    <li><b>Wardrobe</b>: add an item to see the cutout and studio tile</li>
+    <li><b>Plan a look</b>: drag pieces on the board</li>
+  </ul>
+</aside>
+<div class="slot"><div class="phone"><iframe src="app.html" title="Worn app"></iframe></div></div>
+<p class="note">What you add stays in this browser only. Adding an item here uses a simpler cutout that works best on a plain background; the installed app uses a full on-device model.</p>
+<script>
+{
+  // Show the app at a real phone size (390 × 844), scaled down to fit the window.
+  const fit = () => document.body.style.setProperty('--s', Math.min(1, (innerHeight - 48) / 864));
+  addEventListener('resize', fit);
+  fit();
+}
+</script>
+</body>
+</html>

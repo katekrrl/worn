@@ -1,0 +1,30 @@
+{
+ "1": {
+  "hex": "#B7A180",
+  "name": "Camel"
+ },
+ "2": {
+  "hex": "#2D3752",
+  "name": "Navy"
+ },
+ "3": {
+  "hex": "#FDFBF2",
+  "name": "White"
+ },
+ "4": {
+  "hex": "#2C2A29",
+  "name": "Charcoal"
+ },
+ "5": {
+  "hex": "#5F2825",
+  "name": "Oxblood"
+ },
+ "6": {
+  "hex": "#9B663E",
+  "name": "Cognac"
+ },
+ "7": {
+  "hex": "#6A6B69",
+  "name": "Slate"
+ }
+}

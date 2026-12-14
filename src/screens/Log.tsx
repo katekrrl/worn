@@ -1,0 +1,246 @@
+import { useEffect, useRef, useState } from 'react';
+import { get, put, uid, deleteBlobs, thumbId, looksOn, type Look, type Swatch } from '../lib/db';
+import { getLogDraft, setLogDraft, type LogDraft } from '../lib/drafts';
+import { todayKey, nowTime, dayMonth } from '../lib/dates';
+import { pickImages, pixelsOf, resize, storePhoto } from '../lib/image';
+import { outfitPalette, colourName } from '../lib/colour';
+import { suggestTitle, STATE_TAGS, signed } from '../lib/suggest';
+import { go, back } from '../lib/router';
+import { useBlobUrl, useImage, useLive } from '../lib/hooks';
+import { Busy, Icon, Sheet, Strip, toast } from '../components/ui';
+
+function newDraft(): LogDraft {
+  return { date: todayKey(), time: nowTime(), palette: [], title: '', titleEdited: false, rating: 0, mood: 0, tags: [], itemIds: [] };
+}
+
+function fromLook(l: Look): LogDraft {
+  return {
+    editingId: l.id, date: l.date, time: l.time, photoId: l.photoId, palette: l.palette, title: l.title, titleEdited: true,
+    rating: l.rating, mood: l.mood, tags: l.tags, itemIds: l.itemIds, referenceId: l.referenceId,
+  };
+}
+
+export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean }) {
+  const [d, setD] = useState<LogDraft | null>(() => {
+    const existing = getLogDraft();
+    if (fresh || !existing || (editId && existing.editingId !== editId)) return editId ? null : newDraft();
+    return existing;
+  });
+  const [busy, setBusy] = useState<string | null>(null);
+  const [when, setWhen] = useState(false);
+  const colourInput = useRef<HTMLInputElement>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!d && editId) get('looks', editId).then((l) => l && setD(fromLook(l)));
+  }, [d, editId]);
+  useEffect(() => {
+    if (d) setLogDraft(d);
+  }, [d]);
+  // A fresh log was asked for; drop the flag so coming back from References resumes this draft.
+  useEffect(() => {
+    if (fresh) go('/log', { replace: true });
+  }, [fresh]);
+
+  const ref = useLive(() => (d?.referenceId ? get('refs', d.referenceId) : Promise.resolve(undefined)), [d?.referenceId]);
+  const sameDay = useLive(() => looksOn(d?.date ?? todayKey()), [d?.date]);
+  const newUrl = useBlobUrl(d?.photo);
+  const savedUrl = useImage(d?.photo ? undefined : d?.photoId);
+  const photoUrl = newUrl ?? savedUrl;
+
+  if (!d) return <div className="screen" />;
+  const update = (patch: Partial<LogDraft>) => setD((cur) => {
+    const next = { ...cur!, ...patch };
+    if (!next.titleEdited) next.title = suggestTitle(next.time, next.palette);
+    return next;
+  });
+
+  async function choosePhoto() {
+    const [file] = await pickImages();
+    if (!file) return;
+    setBusy('Reading colours');
+    try {
+      const photo = await resize(file, 1600);
+      const palette = outfitPalette(await pixelsOf(photo));
+      update({ photo, palette });
+    } catch {
+      toast('That photo could not be opened. Try another one.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function adjustSwatch(i: number) {
+    setEditing(i);
+    const input = colourInput.current!;
+    input.value = d!.palette[i].hex.toLowerCase();
+    input.click();
+  }
+  function onColour(hex: string) {
+    if (editing == null) return;
+    const palette: Swatch[] = d!.palette.map((s, i) => (i === editing ? { ...s, hex: hex.toUpperCase(), name: colourName(hex) } : s));
+    update({ palette });
+  }
+
+  async function save() {
+    if (!d!.photo && !d!.photoId) return toast('Add a photo of the look first.');
+    setBusy('Saving');
+    try {
+      let photoId = d!.photoId;
+      if (d!.photo) {
+        photoId = await storePhoto(d!.photo);
+        if (d!.photoId) await deleteBlobs([d!.photoId, thumbId(d!.photoId)]);
+      }
+      const prev = d!.editingId ? await get('looks', d!.editingId) : undefined;
+      const look: Look = {
+        id: d!.editingId ?? uid(),
+        createdAt: prev?.createdAt ?? Date.now(),
+        date: d!.date, time: d!.time, photoId: photoId!,
+        title: d!.title.trim() || suggestTitle(d!.time, d!.palette),
+        rating: d!.rating || 3, mood: d!.mood, tags: d!.tags, palette: d!.palette,
+        itemIds: d!.itemIds, referenceId: d!.referenceId,
+      };
+      await put('looks', look);
+      setLogDraft(null);
+      go(`/look/${look.id}`, { replace: true });
+    } catch {
+      toast('Could not save. Is the phone storage full?');
+      setBusy(null);
+    }
+  }
+
+  function cancel() {
+    setLogDraft(null);
+    back();
+  }
+
+  const dayLooks = sameDay ?? [];
+  const idx = d.editingId ? dayLooks.findIndex((l) => l.id === d.editingId) : -1;
+  const number = String(idx >= 0 ? idx + 1 : dayLooks.length + 1).padStart(2, '0');
+  return (
+    <div className="screen no-tabs">
+      <header className="pad topbar nav-text" style={{ paddingTop: 42 }}>
+        <button onClick={cancel} style={{ justifySelf: 'start' }}>Cancel</button>
+        <button onClick={() => setWhen(true)} className="muted" aria-label="Change date and time">
+          {dayMonth(d.date)} — {d.time}
+        </button>
+        <button onClick={save} className="underline" style={{ textUnderlineOffset: 4 }}>Save</button>
+      </header>
+      <h1 className="serif pad title-l" style={{ marginTop: 6 }}>
+        Look <i>{number}</i>
+      </h1>
+
+      <label className="pad" style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }}>
+        <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '0.5px solid var(--line)' }}>
+          <input
+            type="text"
+            aria-label="Outfit title"
+            value={d.title}
+            placeholder="Title"
+            onChange={(e) => setD({ ...d, title: e.target.value, titleEdited: true })}
+            style={{ flex: 1, minWidth: 0, height: 36, border: 0, background: 'transparent', padding: 0, fontSize: 17, outline: 'none' }}
+          />
+          {!d.titleEdited && d.title && <span className="meta faint" style={{ whiteSpace: 'nowrap' }}>SUGGESTED · EDIT</span>}
+          {d.titleEdited && (
+            <button type="button" className="meta faint" onClick={() => update({ titleEdited: false })} style={{ whiteSpace: 'nowrap', padding: '10px 0' }}>
+              SUGGEST
+            </button>
+          )}
+        </span>
+      </label>
+
+      <div className="pad" style={{ marginTop: 14, display: 'grid', gridTemplateColumns: '150px 1fr', gap: 14 }}>
+        <button onClick={choosePhoto} aria-label={photoUrl ? 'Change photo' : 'Add photo'} className="slot" style={{ width: 150, aspectRatio: '3 / 4' }}>
+          {photoUrl ? <img src={photoUrl} alt="" /> : <span className="slot-label">ADD PHOTO</span>}
+        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+          <span className="label muted" style={{ fontSize: 10 }}>AUTO PALETTE</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {(d.palette.length ? d.palette : [null, null, null]).map((s, i) =>
+              s ? (
+                <button key={i} onClick={() => adjustSwatch(i)} aria-label={`Adjust ${s.name}`} style={{ display: 'grid', gridTemplateColumns: '44px 1fr', gap: 8, alignItems: 'center', textAlign: 'left' }}>
+                  <Strip colors={[s.hex]} height={44} />
+                  <span style={{ fontWeight: 400, fontSize: 10.5, lineHeight: 1.4 }}>
+                    {s.hex.slice(1)}
+                    <br />
+                    {s.name.toUpperCase()} · {s.share}%
+                  </span>
+                </button>
+              ) : (
+                <span key={i} style={{ height: 44, width: 44, borderRadius: 3, background: 'var(--slot)' }} />
+              ),
+            )}
+          </div>
+          <span className="muted" style={{ fontSize: 12, lineHeight: 1.35 }}>
+            {d.palette.length ? 'Extracted from the photo. Tap a swatch to adjust.' : 'Colours appear once you add a photo.'}
+          </span>
+          <input ref={colourInput} type="color" onChange={(e) => onColour(e.target.value)} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', width: 1, height: 1 }} aria-hidden="true" tabIndex={-1} />
+        </div>
+      </div>
+
+      <section className="pad" style={{ marginTop: 24 }}>
+        <div className="label">01 — The look</div>
+        <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} className="scale-btn" aria-pressed={d.rating === n} aria-label={`Look ${n} of 5`} onClick={() => setD({ ...d, rating: n })}>
+              {n}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="pad" style={{ marginTop: 24 }}>
+        <div className="label">02 — How I feel</div>
+        <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+          {[-3, -2, -1, 0, 1, 2, 3].map((n) => (
+            <button key={n} className="scale-btn" aria-pressed={d.mood === n} aria-label={`Mood ${n}`} onClick={() => setD({ ...d, mood: n })}>
+              {signed(n)}
+            </button>
+          ))}
+        </div>
+        <div className="meta" style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between' }}>
+          <span>NEGATIVE</span><span>NEUTRAL</span><span>POSITIVE</span>
+        </div>
+      </section>
+
+      <section className="pad" style={{ marginTop: 24 }}>
+        <div className="label">03 — State of mind</div>
+        <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {STATE_TAGS.map((t) => (
+            <button key={t} className="chip" aria-pressed={d.tags.includes(t)} onClick={() => setD({ ...d, tags: d.tags.includes(t) ? d.tags.filter((x) => x !== t) : [...d.tags, t] })}>
+              {t}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="pad" style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <span className="label">04 — Reference</span>
+          <span className="muted" style={{ fontSize: 13 }}>Optional. Palette or look you drew from.</span>
+        </div>
+        {ref ? (
+          <a href="#/references?pick=log" aria-label={`Reference: ${ref.name}`} style={{ height: 44, display: 'flex', alignItems: 'center' }}>
+            <span style={{ width: 60, display: 'block' }}><Strip colors={ref.colors.slice(0, 3)} height={34} /></span>
+          </a>
+        ) : (
+          <a href="#/references?pick=log" aria-label="Choose a reference" style={{ width: 44, height: 44, marginRight: -14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="next" />
+          </a>
+        )}
+      </section>
+
+      {when && (
+        <Sheet label="Date and time" onClose={() => setWhen(false)}>
+          <div className="label" style={{ marginBottom: 14 }}>When was this look?</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+            <label className="field label">Date<input type="date" value={d.date} max={todayKey()} onChange={(e) => e.target.value && update({ date: e.target.value })} /></label>
+            <label className="field label">Time<input type="time" value={d.time} onChange={(e) => e.target.value && update({ time: e.target.value })} /></label>
+          </div>
+          <button className="btn btn-primary" style={{ width: '100%', marginTop: 22 }} onClick={() => setWhen(false)}>Done</button>
+        </Sheet>
+      )}
+      {busy && <Busy label={busy} />}
+    </div>
+  );
+}
