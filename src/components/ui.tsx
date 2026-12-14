@@ -101,7 +101,7 @@ export function TabBar({ current, plusHref = '#/log?new=1' }: { current: 'today'
     <nav className="tabbar" aria-label="Main">
       {tab('today', '#/today', 'TODAY')}
       {tab('calendar', '#/calendar', 'CALENDAR')}
-      <a href={plusHref} className="plus" aria-label={plusHref === '#/log?new=1' ? 'Log an outfit' : 'Add an item'}>
+      <a href={plusHref} className="plus" aria-label={plusHref.startsWith('#/log') ? 'Log an outfit' : plusHref.startsWith('#/planner') ? 'Create an outfit' : 'Add an item'}>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M8 1v14M1 8h14" stroke="#FFFFFF" strokeWidth="1" />
         </svg>

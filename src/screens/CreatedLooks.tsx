@@ -12,20 +12,19 @@ export function CreatedLooks() {
     <div className="screen">
       <header className="page-header">
         <a href="#/wardrobe">‹ Wardrobe</a>
-        <a href="#/log?new=1">+ New look</a>
       </header>
-      <h1 className="serif pad title-xl" style={{ marginTop: 4 }}>Created <i>looks</i></h1>
+      <h1 className="serif pad title-xl" style={{ marginTop: 4 }}>Created <i>outfits</i></h1>
 
       <nav className="pad section-tabs" style={{ marginTop: 16 }} aria-label="Wardrobe sections">
         <a href="#/wardrobe">ALL</a>
         <a href="#/wardrobe">OWNED</a>
         <a href="#/wardrobe">WISHLIST</a>
-        <a href="#/looks" aria-current="page">CREATED LOOKS</a>
+        <a href="#/looks" aria-current="page">CREATED OUTFITS</a>
         <a href="#/references">PALETTES</a>
       </nav>
 
       {sorted.length === 0 ? (
-        <div className="pad empty" style={{ marginTop: 24 }}>Nothing logged yet. Log an outfit and it will appear here.</div>
+        <div className="empty-center">Nothing logged yet. Log an outfit and it will appear here.</div>
       ) : (
         <div className="pad" style={{ marginTop: 18, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '18px 10px' }}>
           {sorted.map((l) => (
@@ -40,7 +39,7 @@ export function CreatedLooks() {
           ))}
         </div>
       )}
-      <TabBar current="wardrobe" />
+      <TabBar current="wardrobe" plusHref="#/planner?new=1" />
     </div>
   );
 }

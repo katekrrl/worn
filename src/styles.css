@@ -152,8 +152,8 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .empty { padding-top: 28px; padding-bottom: 28px; color: var(--muted); font-size: 14px; line-height: 1.5; }
 /* Empty wardrobe: the line sits centred just above the + in the tab bar. */
 .empty-bottom { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + 12px); padding: 0 24px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.5; pointer-events: none; }
-/* Empty Today: the line sits just above the + in the tab bar, centred. */
-.empty-today { display: flex; align-items: flex-end; justify-content: center; text-align: center; padding: 0 24px 22px; color: var(--muted); font-size: 14px; line-height: 1.5; min-height: calc(100dvh - 330px - var(--tabbar)); }
+/* Empty screens: the text is centred both ways in the free space under the header and above the tab bar. */
+.empty-center { display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 24px; color: var(--muted); font-size: 14px; line-height: 1.5; min-height: calc(100dvh - 330px - var(--tabbar)); }
 
 /* ---------- preloader ---------- */
 @keyframes colUp { from { transform: translateY(0); } to { transform: translateY(-50%); } }

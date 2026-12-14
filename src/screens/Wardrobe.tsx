@@ -32,7 +32,7 @@ export function Wardrobe() {
         <button aria-pressed={status === 'all'} onClick={() => setStatus('all')}>ALL</button>
         <button aria-pressed={status === 'owned'} onClick={() => setStatus('owned')}>OWNED</button>
         <button aria-pressed={status === 'wish'} onClick={() => setStatus('wish')}>WISHLIST</button>
-        <a href="#/looks">CREATED LOOKS</a>
+        <a href="#/looks">CREATED OUTFITS</a>
         <a href="#/references">PALETTES</a>
       </nav>
       <div style={{ margin: '12px 0 0 24px', display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'none', paddingRight: 24 }}>

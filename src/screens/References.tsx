@@ -79,7 +79,7 @@ export function References({ pick }: { pick?: string | null }) {
         <span className="muted">USED</span>
       </div>
       {palettes.length === 0 && (
-        <div className="pad empty" style={{ paddingTop: 6 }}>
+        <div className="empty-center">
           Upload a look you love or a colour study. Its palette is extracted automatically, and you can attach it to any outfit or plan.
         </div>
       )}
@@ -116,7 +116,7 @@ export function References({ pick }: { pick?: string | null }) {
           <div className="pad" style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
             {withImages.map((r) => (
               <button key={r.id} onClick={() => (pick ? setSel(r.id) : setEditing(r))} aria-label={r.name} style={{ display: 'block', outline: pick && sel === r.id ? '1px solid var(--navy)' : 'none' }}>
-                <Photo id={r.photoId} thumb style={{ height: 150 }} />
+                <Photo id={r.photoId} thumb style={{ aspectRatio: '3 / 4' }} />
               </button>
             ))}
           </div>
@@ -155,7 +155,7 @@ function EditReference({ reference, onClose }: { reference: Reference; onClose: 
   }
   return (
     <Sheet label="Edit reference" onClose={onClose}>
-      {reference.photoId && <Photo id={reference.photoId} thumb style={{ height: 180, marginBottom: 14 }} />}
+      {reference.photoId && <Photo id={reference.photoId} thumb style={{ aspectRatio: '3 / 4', marginBottom: 14 }} />}
       <label className="field label">Name<input value={name} onChange={(e) => setName(e.target.value)} style={{ textTransform: 'none', letterSpacing: 0 }} /></label>
       <div className="label" style={{ marginTop: 16 }}>Palette · tap to adjust</div>
       <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>

@@ -31,7 +31,7 @@ export function Today() {
       ))}
 
       {looks.length === 0 && (
-        <div className="empty-today">Nothing logged today yet.</div>
+        <div className="empty-center">Nothing logged today yet.</div>
       )}
 
       {(todayPlan || tomorrowPlan) && (
