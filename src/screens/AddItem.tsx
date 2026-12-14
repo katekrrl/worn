@@ -157,14 +157,18 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
 
   // Show the finished studio picture, else the cutout, else the original photo.
   const stepUrl = shotUrl ?? cutUrl ?? originalUrl;
-  const count = existing ? 'EDIT PHOTO' : 'NEW ITEM';
+  const count = 'NEW ITEM';
 
   return (
     <div className="screen no-tabs">
       <header className="pad topbar nav-text" style={{ paddingTop: 30 }}>
         <button onClick={() => back('/wardrobe')} style={{ justifySelf: 'start' }}>Cancel</button>
         <span />
-        <span className="muted">{count}</span>
+        {existing ? (
+          <button onClick={choose} className="muted" style={{ justifySelf: 'end' }} aria-label="Replace photo">REPLACE PHOTO</button>
+        ) : (
+          <span className="muted" style={{ justifySelf: 'end' }}>{count}</span>
+        )}
       </header>
       <h1 className="serif pad title-l" style={{ marginTop: 4 }}>{existing ? <>Your <i>own</i></> : <>New <i>item</i></>}</h1>
 
