@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { canvas, toBlob } from '../lib/image';
-import { Slider } from './ui';
 
 /** Every look and reference photo is 3:4 (width : height). */
 export const PHOTO_RATIO = 3 / 4;
@@ -10,7 +9,7 @@ const OUT_H = OUT_W / PHOTO_RATIO;
 type View = { z: number; x: number; y: number };
 
 /**
- * Full-screen crop to 3:4. Drag to move the photo, pinch (or use the slider) to zoom.
+ * Full-screen crop to 3:4. Drag to move the photo, pinch to zoom.
  * The photo always covers the whole frame, so the result never has empty edges.
  */
 export function Crop({ blob, onDone, onCancel }: { blob: Blob; onDone: (cropped: Blob) => void; onCancel: () => void }) {
@@ -34,7 +33,7 @@ export function Crop({ blob, onDone, onCancel }: { blob: Blob; onDone: (cropped:
   useEffect(() => {
     const fit = () => {
       const maxW = Math.min(window.innerWidth, 480) - 48;
-      const maxH = window.innerHeight - 280;
+      const maxH = window.innerHeight - 220;
       const w = Math.max(160, Math.min(maxW, maxH * PHOTO_RATIO));
       setFrame({ w, h: w / PHOTO_RATIO });
     };
@@ -55,6 +54,12 @@ export function Crop({ blob, onDone, onCancel }: { blob: Blob; onDone: (cropped:
     const minY = frame.h - ih * s;
     return { z: v.z, x: Math.min(0, Math.max(minX, v.x)), y: Math.min(0, Math.max(minY, v.y)) };
   };
+
+  // Hide the page underneath, so nothing shows below the crop screen under Safari's toolbar.
+  useEffect(() => {
+    document.documentElement.classList.add('covered');
+    return () => document.documentElement.classList.remove('covered');
+  }, []);
 
   // Centre the photo whenever it (or the frame) changes.
   useEffect(() => {
@@ -126,11 +131,7 @@ export function Crop({ blob, onDone, onCancel }: { blob: Blob; onDone: (cropped:
         {/* Thirds guide */}
         <span aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', backgroundImage: 'linear-gradient(to right, transparent calc(33.33% - 0.25px), rgba(238,235,229,0.55) calc(33.33% - 0.25px), rgba(238,235,229,0.55) calc(33.33% + 0.25px), transparent calc(33.33% + 0.25px), transparent calc(66.66% - 0.25px), rgba(238,235,229,0.55) calc(66.66% - 0.25px), rgba(238,235,229,0.55) calc(66.66% + 0.25px), transparent calc(66.66% + 0.25px)), linear-gradient(to bottom, transparent calc(33.33% - 0.25px), rgba(238,235,229,0.55) calc(33.33% - 0.25px), rgba(238,235,229,0.55) calc(33.33% + 0.25px), transparent calc(33.33% + 0.25px), transparent calc(66.66% - 0.25px), rgba(238,235,229,0.55) calc(66.66% - 0.25px), rgba(238,235,229,0.55) calc(66.66% + 0.25px), transparent calc(66.66% + 0.25px))' }} />
       </div>
-      <div style={{ width: frame.w, marginTop: 16, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, alignItems: 'center' }}>
-        <span className="meta">ZOOM</span>
-        <Slider label="Zoom" min={1} max={4} step={0.01} value={view.z} onChange={(v) => zoomTo(v)} />
-      </div>
-      <span className="meta" style={{ marginTop: 8 }}>DRAG TO MOVE · PINCH TO ZOOM</span>
+      <span className="meta" style={{ marginTop: 16 }}>DRAG TO MOVE · PINCH TO ZOOM</span>
       <div style={{ width: '100%', maxWidth: 480, marginTop: 'auto', padding: '12px 24px calc(20px + var(--safe-bottom))', borderTop: '0.5px solid var(--hair)' }}>
         <button className="btn btn-primary" style={{ width: '100%' }} onClick={done} disabled={!img}>Use photo</button>
       </div>
