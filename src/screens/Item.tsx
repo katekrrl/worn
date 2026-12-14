@@ -6,7 +6,7 @@ import { deltaE, hexToRgb, rgbToLab } from '../lib/colour';
 import { pairsWith } from '../lib/suggest';
 import { setPlanDraft } from '../lib/drafts';
 import { back, go } from '../lib/router';
-import { ItemTile, Sheet, Strip, toast } from '../components/ui';
+import { Icon, ItemTile, Sheet, Strip, toast } from '../components/ui';
 
 export function ItemScreen({ id }: { id: string }) {
   // Missing records resolve to null (not undefined), so "no longer exists" can be told apart from loading.
@@ -66,16 +66,14 @@ export function ItemScreen({ id }: { id: string }) {
   return (
     <div className="screen no-tabs">
       <header className="pad nav-text" style={{ paddingTop: 30, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button onClick={() => back('/wardrobe')} style={{ padding: '14px 0' }}>‹ Wardrobe</button>
+        <button onClick={() => back('/wardrobe')} style={{ padding: '14px 0' }}>‹ WARDROBE</button>
         <span className="muted">{String(n).padStart(2, '0')} / {items.length}</span>
       </header>
       <ItemTile photoId={item.photoId} thumb={false} wish={!owned} style={{ margin: '6px 24px 0', height: 330, display: 'flex' }} alt={item.name}>
         <span className="badge" style={{ top: 10, left: 10 }}>{owned ? 'OWNED' : 'WISHLIST'}</span>
-        {owned && (
-          <a href={`#/add-item?replace=${item.id}`} style={{ position: 'absolute', right: 10, bottom: 10, fontWeight: 400, fontSize: 10, letterSpacing: '0.14em' }} className="underline">
-            REPLACE WITH MY PHOTO ↺
-          </a>
-        )}
+        <a href={`#/add-item?replace=${item.id}`} aria-label="Edit photo" style={{ position: 'absolute', right: 10, top: 10, width: 34, height: 34, borderRadius: '50%', background: 'var(--ground)', border: '0.5px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="edit" />
+        </a>
       </ItemTile>
 
       <div className="pad label muted" style={{ marginTop: 16 }}>{String(n).padStart(2, '0')} — {item.type}</div>

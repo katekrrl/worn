@@ -150,7 +150,7 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
           {photoUrl ? <img src={photoUrl} alt="" /> : <span className="slot-label">ADD PHOTO</span>}
         </button>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-          <span className="label muted" style={{ fontSize: 10 }}>MAIN PALETTE</span>
+          <span className="label muted" style={{ fontSize: 10 }}>MAIN PALETTE · TAP TO ADJUST</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {(d.palette.length ? d.palette : [null, null, null]).map((s, i) =>
               s ? (
@@ -174,9 +174,9 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
               ),
             )}
           </div>
-          <span className="muted" style={{ fontSize: 12, lineHeight: 1.35 }}>
-            {d.palette.length ? 'Extracted from the photo. Tap a swatch to adjust.' : 'Colours appear once you add a photo.'}
-          </span>
+          {!d.palette.length && (
+            <span className="muted" style={{ fontSize: 12, lineHeight: 1.35 }}>Colours appear once you add a photo.</span>
+          )}
         </div>
       </div>
 

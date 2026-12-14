@@ -163,3 +163,6 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
   .pre-bar > span { animation: none; transform: scaleX(1); }
 }
 
+
+/* Top bar buttons and links are always upper case, as in the design. */
+header button, header a, .topbar button, .topbar a { text-transform: uppercase; }

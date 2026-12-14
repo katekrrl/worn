@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { get, put, uid, putBlob, deleteBlobs, thumbId, ITEM_TYPES, type Item, type ItemType } from '../lib/db';
+import { get, getBlob, put, uid, putBlob, deleteBlobs, thumbId, ITEM_TYPES, type Item, type ItemType } from '../lib/db';
 import { pickImages, resize, storePhoto } from '../lib/image';
 import { cutout, studio, NO_TWEAKS, type Tweaks } from '../lib/studio';
 import { colourName } from '../lib/colour';
@@ -38,7 +38,7 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
 
   useEffect(() => {
     if (!replaceId) return;
-    get('items', replaceId).then((it) => {
+    get('items', replaceId).then(async (it) => {
       if (!it) return;
       setExisting(it);
       setType(it.type);
@@ -46,6 +46,16 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
       setNameEdited(true);
       setStatus('owned');
       setNotes(it.notes);
+      // Load the saved pictures so the photo can be edited (cutout light, colour) and replaced.
+      const [o, c, s] = await Promise.all([
+        it.originalId ? getBlob(it.originalId) : undefined,
+        it.cutoutId ? getBlob(it.cutoutId) : undefined,
+        getBlob(it.photoId),
+      ]);
+      if (o) setOriginal(o);
+      if (c) setCut(c);
+      if (s) setShot(s);
+      setColour(it.colour);
     });
   }, [replaceId]);
 
@@ -147,7 +157,7 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
 
   // Show the finished studio picture, else the cutout, else the original photo.
   const stepUrl = shotUrl ?? cutUrl ?? originalUrl;
-  const count = existing ? 'REPLACE PHOTO' : 'NEW ITEM';
+  const count = existing ? 'EDIT PHOTO' : 'NEW ITEM';
 
   return (
     <div className="screen no-tabs">
