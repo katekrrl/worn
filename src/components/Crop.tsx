@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { canvas, toBlob } from '../lib/image';
+import { Slider } from './ui';
 
 /** Every look and reference photo is 3:4 (width : height). */
 export const PHOTO_RATIO = 3 / 4;
@@ -106,7 +107,6 @@ export function Crop({ blob, onDone, onCancel }: { blob: Blob; onDone: (cropped:
     onDone(await toBlob(c, 'image/jpeg', 0.88));
   }
 
-  const p = Math.round(((view.z - 1) / 3) * 100);
   return (
     <div role="dialog" aria-label="Crop photo" aria-modal="true" className="fill-below" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'var(--ground)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'var(--safe-top)' }}>
       <header className="page-header" style={{ width: '100%', maxWidth: 480 }}>
@@ -128,17 +128,7 @@ export function Crop({ blob, onDone, onCancel }: { blob: Blob; onDone: (cropped:
       </div>
       <div style={{ width: frame.w, marginTop: 16, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, alignItems: 'center' }}>
         <span className="meta">ZOOM</span>
-        <input
-          type="range"
-          className="tweak-range"
-          aria-label="Zoom"
-          min={1}
-          max={4}
-          step={0.01}
-          value={view.z}
-          onChange={(e) => zoomTo(Number(e.target.value))}
-          style={{ ['--p' as string]: `${p}%` } as React.CSSProperties}
-        />
+        <Slider label="Zoom" min={1} max={4} step={0.01} value={view.z} onChange={(v) => zoomTo(v)} />
       </div>
       <span className="meta" style={{ marginTop: 8 }}>DRAG TO MOVE · PINCH TO ZOOM</span>
       <div style={{ width: '100%', maxWidth: 480, marginTop: 'auto', padding: '12px 24px calc(20px + var(--safe-bottom))', borderTop: '0.5px solid var(--hair)' }}>

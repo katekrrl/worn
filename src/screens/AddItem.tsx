@@ -7,7 +7,7 @@ import { suggestItemName } from '../lib/suggest';
 import { todayKey } from '../lib/dates';
 import { back, go } from '../lib/router';
 import { useBlobUrl } from '../lib/hooks';
-import { Busy, Icon, Sheet, toast } from '../components/ui';
+import { Busy, Icon, Sheet, Slider, toast } from '../components/ui';
 
 const TWEAK_CONTROLS: { key: keyof Tweaks; label: string }[] = [
   { key: 'brightness', label: 'Brightness' },
@@ -300,22 +300,13 @@ export function AddItem({ replaceId }: { replaceId?: string | null }) {
             Adjust the light of this photo. The original is kept, so you can always reset.
           </p>
           {TWEAK_CONTROLS.map(({ key, label }) => (
-            <label key={key} style={{ display: 'grid', gap: 6, marginTop: 16 }}>
+            <div key={key} style={{ display: 'grid', gap: 2, marginTop: 16 }}>
               <span className="label" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 {label}
                 <span>{pending[key] > 0 ? `+${pending[key]}` : pending[key]}</span>
               </span>
-              <input
-                type="range"
-                className="tweak-range"
-                style={{ ['--p' as string]: `${((pending[key] + 100) / 200) * 100}%` }}
-                min={-100}
-                max={100}
-                step={1}
-                value={pending[key]}
-                onChange={(e) => setPending({ ...pending, [key]: Number(e.target.value) })}
-              />
-            </label>
+              <Slider label={label} min={-100} max={100} value={pending[key]} onChange={(v) => setPending({ ...pending, [key]: v })} />
+            </div>
           ))}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 22 }}>
             <button className="btn btn-outline" onClick={() => setPending(NO_TWEAKS)}>Reset</button>

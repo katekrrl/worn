@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Swatch } from '../lib/db';
 import { useImage } from '../lib/hooks';
 import { luminance } from '../lib/colour';
@@ -41,6 +41,74 @@ export function Strip({ colors, height, shares, radius = 3, gap = 0 }: { colors:
         <span key={i} className={luminance(c) > 0.78 ? 'light-edge' : undefined} style={{ flex: shares?.[i] ?? 1, background: c }} />
       ))}
     </span>
+  );
+}
+
+/**
+ * Slider: a navy ball floating above a thin line. The line dips softly under the ball and a
+ * shadow sits beneath it; both deepen while dragging and ease back on release.
+ * A transparent native range input on top does the work (touch, keyboard, screen readers).
+ */
+export function Slider({ value, min, max, step = 1, onChange, label }: {
+  value: number; min: number; max: number; step?: number; onChange: (v: number) => void; label: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(300);
+  const [active, setActive] = useState(false);
+  const [dip, setDip] = useState(2);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Ease the dip towards its target every frame (a CSS transition cannot animate an SVG path on Safari).
+  useEffect(() => {
+    const target = active ? 6 : 2;
+    let id = 0;
+    const tick = () => {
+      setDip((d) => {
+        const next = d + (target - d) * 0.22;
+        if (Math.abs(target - next) > 0.05) id = requestAnimationFrame(tick);
+        return Math.abs(target - next) > 0.05 ? next : target;
+      });
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [active]);
+
+  const R = 11; // ball radius
+  const LINE = 44; // line position from the top
+  const x = R + ((value - min) / (max - min)) * (w - 2 * R);
+  const spread = 34;
+  const a = Math.max(0, x - spread);
+  const b = Math.min(w, x + spread);
+  const path = `M0 ${LINE} L${a} ${LINE} C${x - spread / 2} ${LINE} ${x - spread / 3} ${LINE + dip} ${x} ${LINE + dip} C${x + spread / 3} ${LINE + dip} ${x + spread / 2} ${LINE} ${b} ${LINE} L${w} ${LINE}`;
+  const end = () => setActive(false);
+  return (
+    <div ref={box} style={{ position: 'relative', height: 52 }}>
+      <svg width={w} height={52} aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
+        <path d={path} fill="none" stroke="var(--line)" strokeWidth={0.75} />
+      </svg>
+      {/* Soft shadow on the line, under the ball */}
+      <span aria-hidden="true" style={{ position: 'absolute', left: x - 16, top: LINE - 3 + dip / 2, width: 32, height: 8, borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(27, 34, 48, 0.32), rgba(27, 34, 48, 0))', opacity: active ? 1 : 0.55, transform: `scaleX(${active ? 1.25 : 1})`, transition: 'opacity 0.25s ease, transform 0.25s ease' }} />
+      <span aria-hidden="true" style={{ position: 'absolute', left: x - R, top: 22 - R, width: 2 * R, height: 2 * R, borderRadius: '50%', background: 'var(--navy)', boxShadow: active ? '0 6px 10px rgba(27, 34, 48, 0.28)' : '0 3px 6px rgba(27, 34, 48, 0.18)', transform: `translateY(${active ? -2 : 0}px)`, transition: 'transform 0.25s ease, box-shadow 0.25s ease' }} />
+      <input
+        type="range"
+        className="ghost-range"
+        aria-label={label}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        onPointerDown={() => setActive(true)}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onBlur={end}
+      />
+    </div>
   );
 }
 
