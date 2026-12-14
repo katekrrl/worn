@@ -228,6 +228,57 @@ export function outfitPalette(px: Pixels, n = 3): Swatch[] {
   return toSwatches(clusters, n);
 }
 
+/** Skin tones in Lab: warm hue, moderate chroma, mid-to-light lightness. */
+export function isSkinLike([L, a, b]: Lab | number[]): boolean {
+  const chroma = Math.hypot(a, b);
+  const hue = (Math.atan2(b, a) * 180) / Math.PI;
+  return L > 30 && L < 88 && chroma > 8 && chroma < 42 && hue > 22 && hue < 78;
+}
+
+/**
+ * Main colours of the outfit in a look photo whose background has been removed
+ * (only the person's opaque pixels count).
+ * - The head is left out: rows above the shoulders, found where the figure first gets wide.
+ *   A photo cropped below the face starts wide, so nothing is cut.
+ * - Small skin-toned areas (face, hands, legs) are dropped; a large one is kept,
+ *   as it is more likely a camel or beige garment than skin.
+ */
+export function personPalette(px: Pixels, n = 4): Swatch[] {
+  const { width: w, height: h, data } = px;
+  const opaque = (x: number, y: number) => data[(y * w + x) * 4 + 3] >= 200;
+
+  // Width of the figure on each row, to find the shoulders.
+  const rowW: number[] = [];
+  let top = -1, bottom = -1;
+  for (let y = 0; y < h; y++) {
+    let l = -1, r = -1;
+    for (let x = 0; x < w; x++) if (opaque(x, y)) { if (l < 0) l = x; r = x; }
+    rowW.push(l < 0 ? 0 : r - l + 1);
+    if (l >= 0) { if (top < 0) top = y; bottom = y; }
+  }
+  if (top < 0) return [];
+  const maxW = Math.max(...rowW);
+  const figureH = bottom - top + 1;
+  let start = top;
+  for (let y = top; y <= bottom; y++) if (rowW[y] >= maxW * 0.5) { start = y; break; }
+  if (start - top > figureH * 0.25) start = top; // no clear head above wide shoulders: keep everything
+
+  const step = Math.max(1, Math.round(Math.sqrt((w * h) / 9000)));
+  const pts: Lab[] = [];
+  for (let y = start; y <= bottom; y += step) {
+    for (let x = 0; x < w; x += step) {
+      if (!opaque(x, y)) continue;
+      const i = (y * w + x) * 4;
+      pts.push(rgbToLab([data[i], data[i + 1], data[i + 2]]));
+    }
+  }
+  if (pts.length < 30) return [];
+  const clusters = mergeClose(kmeans(pts, pts.map(() => 1), 8), 9)
+    .filter((c) => c.weight > 0.03)
+    .filter((c) => !(isSkinLike(c.lab) && c.weight < 0.2));
+  return toSwatches(clusters, n);
+}
+
 /** Palette of a reference image: everything counts equally. */
 export function imagePalette(px: Pixels, n = 4): Swatch[] {
   const { width: w, height: h, data } = px;

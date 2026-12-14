@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colourName, deltaE, hexToRgb, outfitPalette, rgbToHex, rgbToLab, labToRgb, shortName, toSwatches, type Pixels } from './colour';
+import { colourName, deltaE, hexToRgb, outfitPalette, personPalette, rgbToHex, rgbToLab, labToRgb, shortName, toSwatches, type Pixels } from './colour';
 import { alphaBounds, lightCorrection, studioPlacement, STUDIO_W, STUDIO_H } from './studio';
 import { isoWeek, periodRange, partOfDay, fromKey, addDays, weekdayIndex } from './dates';
 import { colourStats, mostFrequent, rarest, suggestTitle, suggestItemName, pairsWith } from './suggest';
@@ -64,6 +64,42 @@ describe('colour', () => {
     expect(p[0].name).toBe('Ink');
     // the beige wall must not take the top spot
     expect(deltaE(rgbToLab(hexToRgb(p[0].hex)), rgbToLab(hexToRgb('#D8D2C6')))).toBeGreaterThan(30);
+  });
+});
+
+describe('person palette', () => {
+  /** A cut-out figure on transparency: a narrow skin-toned head, then wide bands of clothes, then skin-toned hands. */
+  function person(bands: [string, number][]): Pixels {
+    const w = 100, h = 200;
+    const data = new Uint8ClampedArray(w * h * 4);
+    const paint = (x0: number, x1: number, y0: number, y1: number, hex: string) => {
+      const [r, g, b] = hexToRgb(hex);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = 255; }
+    };
+    paint(42, 58, 0, 26, '#C99A7E'); // head
+    let y = 26;
+    const total = bands.reduce((s, b) => s + b[1], 0);
+    for (const [hex, share] of bands) { const hh = Math.round((share / total) * 170); paint(20, 80, y, y + hh, hex); y += hh; }
+    paint(10, 20, 120, 130, '#C99A7E'); // a hand
+    return { width: w, height: h, data };
+  }
+
+  it('reads only the clothes: no head, no small skin areas', () => {
+    const p = personPalette(person([['#4A4A4C', 5], ['#141414', 4], ['#C9A227', 1]]));
+    const skin = rgbToLab(hexToRgb('#C99A7E'));
+    expect(p.every((s) => deltaE(rgbToLab(hexToRgb(s.hex)), skin) > 10)).toBe(true);
+    expect(p[0].name).not.toBe('');
+    expect(p.reduce((a, s) => a + s.share, 0)).toBe(100);
+    expect(deltaE(rgbToLab(hexToRgb(p[0].hex)), rgbToLab(hexToRgb('#4A4A4C')))).toBeLessThan(6);
+  });
+
+  it('keeps a large camel garment even though it is skin-toned', () => {
+    const p = personPalette(person([['#B08A62', 6], ['#141414', 4]]));
+    expect(p.some((s) => deltaE(rgbToLab(hexToRgb(s.hex)), rgbToLab(hexToRgb('#B08A62'))) < 6)).toBe(true);
+  });
+
+  it('is empty when nothing is opaque', () => {
+    expect(personPalette({ width: 4, height: 4, data: new Uint8ClampedArray(64) })).toEqual([]);
   });
 });
 

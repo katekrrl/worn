@@ -3,7 +3,8 @@ import { get, put, uid, deleteBlobs, thumbId, looksOn, type Look, type Swatch } 
 import { getLogDraft, setLogDraft, type LogDraft } from '../lib/drafts';
 import { todayKey, nowTime, dayMonth } from '../lib/dates';
 import { pickImages, pixelsOf, resize, storePhoto } from '../lib/image';
-import { outfitPalette, colourName } from '../lib/colour';
+import { outfitPalette, personPalette, colourName } from '../lib/colour';
+import { cutout } from '../lib/studio';
 import { suggestTitle, STATE_TAGS, signed } from '../lib/suggest';
 import { customTags, addCustomTag } from '../lib/tags';
 import { go, back } from '../lib/router';
@@ -87,9 +88,16 @@ export function Log({ editId, fresh }: { editId?: string | null; fresh?: boolean
 
   async function useCropped(photo: Blob) {
     setCropping(null);
-    setBusy('Reading colours');
+    setBusy('Finding the outfit');
     try {
-      const palette = outfitPalette(await pixelsOf(photo));
+      // Colours come from the person only: the background is removed first (on the device).
+      // If that fails, fall back to reading the whole photo with the centre weighted.
+      let palette: Swatch[] = [];
+      try {
+        const person = await cutout(await resize(photo, 800), (label) => setBusy(label.startsWith('Downloading') ? label : 'Finding the outfit'));
+        palette = personPalette(await pixelsOf(person));
+      } catch { /* fall back below */ }
+      if (!palette.length) palette = outfitPalette(await pixelsOf(photo));
       update({ photo, palette });
     } catch {
       toast('That photo could not be opened. Try another one.');
