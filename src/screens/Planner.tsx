@@ -110,7 +110,6 @@ export function Planner({ date, fresh }: { date?: string | null; fresh?: boolean
 
       <div className="pad label" style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between' }}>
         <span>FROM WARDROBE</span>
-        <span className="muted">TAP TO ADD</span>
       </div>
       {items.length === 0 ? (
         <div className="pad empty" style={{ paddingTop: 10 }}>No owned items yet. <a className="underline" href="#/add-item">Add one</a>.</div>
@@ -162,30 +161,56 @@ function Board({ items, layout, onMove }: { items: Item[]; layout: Record<string
 function BoardPiece({ item, spot, box, onMove, z }: { item: Item; spot: PlanSpot; box: React.RefObject<HTMLDivElement | null>; onMove: (s: PlanSpot) => void; z: number }) {
   const url = useImage(item.photoId, true);
   const start = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+  const size = useRef<{ px: number; w: number } | null>(null);
   const [lift, setLift] = useState(false);
   return (
-    <img
-      src={url ?? undefined}
-      alt={item.name}
-      draggable={false}
-      onPointerDown={(e) => {
-        (e.target as HTMLElement).setPointerCapture(e.pointerId);
-        start.current = { px: e.clientX, py: e.clientY, x: spot.x, y: spot.y };
-        setLift(true);
-      }}
-      onPointerMove={(e) => {
-        const s = start.current;
-        const r = box.current?.getBoundingClientRect();
-        if (!s || !r) return;
-        const x = Math.min(1 - spot.w * 0.6, Math.max(-spot.w * 0.4, s.x + (e.clientX - s.px) / r.width));
-        const y = Math.min(0.85, Math.max(-0.1, s.y + (e.clientY - s.py) / r.height));
-        onMove({ ...spot, x, y });
-      }}
-      onPointerUp={() => {
-        start.current = null;
-        setLift(false);
-      }}
-      style={{ position: 'absolute', left: `${spot.x * 100}%`, top: `${spot.y * 100}%`, width: `${spot.w * 100}%`, aspectRatio: '1000 / 1200', objectFit: 'contain', zIndex: lift ? 50 : z, cursor: 'grab', visibility: url ? 'visible' : 'hidden', userSelect: 'none', WebkitUserSelect: 'none' }}
-    />
+    <div style={{ position: 'absolute', left: `${spot.x * 100}%`, top: `${spot.y * 100}%`, width: `${spot.w * 100}%`, aspectRatio: '1000 / 1200', zIndex: lift ? 50 : z, visibility: url ? 'visible' : 'hidden' }}>
+      <img
+        src={url ?? undefined}
+        alt={item.name}
+        draggable={false}
+        onPointerDown={(e) => {
+          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          start.current = { px: e.clientX, py: e.clientY, x: spot.x, y: spot.y };
+          setLift(true);
+        }}
+        onPointerMove={(e) => {
+          const s = start.current;
+          const r = box.current?.getBoundingClientRect();
+          if (!s || !r) return;
+          const x = Math.min(1 - spot.w * 0.6, Math.max(-spot.w * 0.4, s.x + (e.clientX - s.px) / r.width));
+          const y = Math.min(0.85, Math.max(-0.1, s.y + (e.clientY - s.py) / r.height));
+          onMove({ ...spot, x, y });
+        }}
+        onPointerUp={() => {
+          start.current = null;
+          setLift(false);
+        }}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', cursor: 'grab', userSelect: 'none', WebkitUserSelect: 'none' }}
+      />
+      {/* Corner handle: drag to make the piece bigger or smaller. */}
+      <span
+        role="presentation"
+        aria-label={`Resize ${item.name}`}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          size.current = { px: e.clientX, w: spot.w };
+          setLift(true);
+        }}
+        onPointerMove={(e) => {
+          const s = size.current;
+          const r = box.current?.getBoundingClientRect();
+          if (!s || !r) return;
+          const w = Math.min(0.9, Math.max(0.12, s.w + (e.clientX - s.px) / r.width));
+          onMove({ ...spot, w });
+        }}
+        onPointerUp={() => {
+          size.current = null;
+          setLift(false);
+        }}
+        style={{ position: 'absolute', right: -11, bottom: -11, width: 22, height: 22, borderRadius: '50%', background: 'var(--navy)', border: '2px solid var(--ground)', cursor: 'nwse-resize', touchAction: 'none' }}
+      />
+    </div>
   );
 }
